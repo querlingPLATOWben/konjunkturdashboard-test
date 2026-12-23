@@ -1,0 +1,234 @@
+"""
+Konjunkturdashboard – automatischer Datenabruf (Startpaket)
+
+Ruft drei Zeitreihen ab, speichert sie als CSV-Dateien im Ordner "daten"
+und erstellt eine Übersichtstabelle für Datawrapper.
+
+    1. Rendite 10-jähriger Bundesanleihen  (Bundesbank-Schnittstelle, täglich)
+    2. Inflation Deutschland (HVPI)        (Bundesbank-Schnittstelle, monatlich)
+    3. ifo Geschäftserwartungen            (Excel-Datei vom ifo Institut, monatlich)
+
+Start im Terminal:   python abruf.py
+"""
+
+import io
+import re
+import sys
+import datetime as dt
+from pathlib import Path
+
+import pandas as pd
+import requests
+
+# ---------------------------------------------------------------------------
+# Einstellungen
+# ---------------------------------------------------------------------------
+
+ORDNER = Path(__file__).resolve().parent / "daten"
+HEADERS = {"User-Agent": "Konjunkturdashboard-Test/0.1 (Lernprojekt)"}
+TIMEOUT = 60  # Sekunden
+
+BUNDESBANK_API = "https://api.statistiken.bundesbank.de/rest/data"
+IFO_SEITE = "https://www.ifo.de/en/umfragen/time-series"
+
+# Jede Reihe ist ein Eintrag. Neue Reihen kommen später einfach hier dazu.
+# Den Schlüssel ("key") einer Bundesbank-Reihe findest du in der
+# Zeitreihen-Datenbank der Bundesbank bei der jeweiligen Reihe.
+REIHEN = [
+    {
+        "name": "bund_10j",
+        "titel": "Rendite 10-jährige Bundesanleihen",
+        "einheit": "%",
+        "quelle": "Deutsche Bundesbank",
+        "typ": "bundesbank",
+        "flow": "BBSIS",
+        "key": "D.I.ZAR.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A",
+        "start": "2016-01-01",
+    },
+    {
+        "name": "inflation",
+        "titel": "Inflation Deutschland (HVPI)",
+        "einheit": "% ggü. Vorjahr",
+        "quelle": "Deutsche Bundesbank / Eurostat",
+        "typ": "bundesbank",
+        "flow": "BBDP1",
+        "key": "M.DE.N.HVPI.C.A00000.VGJ.LV",
+        "start": "2016-01",
+    },
+    {
+        "name": "ifo_erwartungen",
+        "titel": "ifo Geschäftserwartungen",
+        "einheit": "Index (2015 = 100)",
+        "quelle": "ifo Institut",
+        "typ": "ifo",
+    },
+]
+
+MONATE = {  # englische und deutsche Monatsnamen
+    "january": 1, "february": 2, "march": 3, "april": 4, "may": 5, "june": 6,
+    "july": 7, "august": 8, "september": 9, "october": 10, "november": 11, "december": 12,
+    "januar": 1, "februar": 2, "märz": 3, "maerz": 3, "mai": 5, "juni": 6, "juli": 7,
+    "oktober": 10, "dezember": 12,
+}
+
+
+# ---------------------------------------------------------------------------
+# Quelle 1: Bundesbank (Schnittstelle, CSV)
+# ---------------------------------------------------------------------------
+
+def hole_bundesbank(reihe):
+    url = f"{BUNDESBANK_API}/{reihe['flow']}/{reihe['key']}"
+    params = {"format": "sdmx_csv", "startPeriod": reihe["start"]}
+    antwort = requests.get(url, params=params, headers=HEADERS, timeout=TIMEOUT)
+    if antwort.status_code == 404:
+        raise ValueError("Reihe nicht gefunden (404). Stimmt der Schlüssel noch? "
+                         f"Abgefragt wurde: {antwort.url}")
+    antwort.raise_for_status()
+
+    tabelle = pd.read_csv(io.StringIO(antwort.text), sep=None, engine="python")
+    spalten = {str(s).strip().upper(): s for s in tabelle.columns}
+    if "TIME_PERIOD" not in spalten or "OBS_VALUE" not in spalten:
+        raise ValueError("Unerwartetes Format. Erste Spalten: "
+                         f"{list(tabelle.columns)[:10]}\nErste Zeilen:\n{antwort.text[:500]}")
+
+    df = tabelle[[spalten["TIME_PERIOD"], spalten["OBS_VALUE"]]].copy()
+    df.columns = ["datum", "wert"]
+    df["datum"] = pd.to_datetime(df["datum"].astype(str), errors="coerce")
+    df["wert"] = pd.to_numeric(df["wert"].astype(str).str.replace(",", "."), errors="coerce")
+    return df.dropna()
+
+
+# ---------------------------------------------------------------------------
+# Quelle 2: ifo Institut (Excel-Datei, Link ändert sich jeden Monat)
+# ---------------------------------------------------------------------------
+
+def finde_ifo_datei():
+    """Sucht auf der ifo-Seite den aktuellen Download-Link und lädt die Datei."""
+    seite = requests.get(IFO_SEITE, headers=HEADERS, timeout=TIMEOUT)
+    seite.raise_for_status()
+    # z. B. /en/download/ifo-business-climate-december-2026
+    links = re.findall(r'href="([^"]*/download/ifo-business-climate-[a-z]+-\d{4})"', seite.text)
+    if not links:
+        raise ValueError("Kein Download-Link zum ifo Geschäftsklima auf der Seite gefunden.")
+    link = links[0] if links[0].startswith("http") else "https://www.ifo.de" + links[0]
+
+    datei = requests.get(link, headers=HEADERS, timeout=TIMEOUT)
+    datei.raise_for_status()
+    if datei.content[:2] == b"PK":  # Excel-Dateien beginnen mit "PK"
+        return datei.content, link
+
+    # Falls der Link erst auf eine Zwischenseite führt: dort den .xlsx-Link suchen
+    xlsx = re.findall(r'href="([^"]+\.xlsx)"', datei.text)
+    if not xlsx:
+        raise ValueError(f"Unter {link} wurde keine Excel-Datei gefunden.")
+    ziel = xlsx[0] if xlsx[0].startswith("http") else "https://www.ifo.de" + xlsx[0]
+    datei = requests.get(ziel, headers=HEADERS, timeout=TIMEOUT)
+    datei.raise_for_status()
+    return datei.content, ziel
+
+
+def monat(wert):
+    """Macht aus 'January 2026', '01/2026', '2026-01' oder einem Datum einen Zeitpunkt."""
+    if isinstance(wert, (pd.Timestamp, dt.datetime, dt.date)):
+        return pd.Timestamp(wert).to_period("M").to_timestamp()
+    text = str(wert).strip().lower()
+    m = re.match(r"^([a-zäöü]+)\.?\s+(\d{4})$", text)
+    if m and m.group(1) in MONATE:
+        return pd.Timestamp(int(m.group(2)), MONATE[m.group(1)], 1)
+    m = re.match(r"^(\d{1,2})[/.](\d{4})$", text)
+    if m:
+        return pd.Timestamp(int(m.group(2)), int(m.group(1)), 1)
+    m = re.match(r"^(\d{4})[-/m](\d{1,2})", text)
+    if m:
+        return pd.Timestamp(int(m.group(1)), int(m.group(2)), 1)
+    return pd.NaT
+
+
+def hole_ifo(reihe):
+    inhalt, quelle = finde_ifo_datei()
+    blaetter = pd.read_excel(io.BytesIO(inhalt), sheet_name=None, header=None)
+    for name, roh in blaetter.items():
+        for i in range(min(20, len(roh))):
+            zeile = [str(v).lower() for v in roh.iloc[i].tolist()]
+            spalten = [j for j, v in enumerate(zeile) if "expectation" in v or "erwartung" in v]
+            if not spalten:
+                continue
+            daten = roh.iloc[i + 1:, [0, spalten[0]]].copy()
+            daten.columns = ["datum", "wert"]
+            daten["datum"] = daten["datum"].map(monat)
+            daten["wert"] = pd.to_numeric(daten["wert"], errors="coerce")
+            daten = daten.dropna()
+            if len(daten) > 12:
+                print(f"     ifo-Datei: {quelle}, Blatt '{name}', Spalte '{roh.iloc[i, spalten[0]]}'")
+                return daten
+    # Nichts gefunden: Aufbau der Datei ausgeben, damit wir den Leser anpassen können
+    vorschau = "\n".join(f"Blatt '{n}':\n{r.head(8).to_string()}" for n, r in list(blaetter.items())[:3])
+    raise ValueError(f"Spalte 'Erwartungen' nicht gefunden in {quelle}.\n{vorschau}")
+
+
+# ---------------------------------------------------------------------------
+# Ablauf
+# ---------------------------------------------------------------------------
+
+def main():
+    ORDNER.mkdir(exist_ok=True)
+    uebersicht, monatswerte, fehler = [], {}, []
+
+    for reihe in REIHEN:
+        try:
+            df = hole_bundesbank(reihe) if reihe["typ"] == "bundesbank" else hole_ifo(reihe)
+            df = df.sort_values("datum").drop_duplicates("datum", keep="last")
+            if df.empty:
+                raise ValueError("Keine Werte erhalten.")
+
+            # 1) Zeitreihe als CSV speichern (für Liniendiagramme)
+            aus = df.copy()
+            aus["datum"] = aus["datum"].dt.strftime("%Y-%m-%d")
+            aus.columns = ["Datum", f"{reihe['titel']} ({reihe['einheit']})"]
+            aus.to_csv(ORDNER / f"{reihe['name']}.csv", index=False)
+
+            # 2) Werte für die Übersicht: aktuell und etwa einen Monat vorher
+            letzte = df.iloc[-1]
+            monatlich = df["datum"].diff().median() > pd.Timedelta(days=20)
+            stand = letzte["datum"].strftime("%m/%Y" if monatlich else "%d.%m.%Y")
+            frueher = df[df["datum"] <= letzte["datum"] - pd.Timedelta(days=28)]
+            vorher = frueher.iloc[-1]["wert"] if len(frueher) else None
+            uebersicht.append({
+                "Indikator": reihe["titel"],
+                "Einheit": reihe["einheit"],
+                "Aktuell": round(letzte["wert"], 2),
+                "Vormonat": None if vorher is None else round(vorher, 2),
+                "Veränderung": None if vorher is None else round(letzte["wert"] - vorher, 2),
+                "Stand": stand,
+                "Quelle": reihe["quelle"],
+            })
+            monatswerte[reihe["titel"]] = df.set_index("datum")["wert"].resample("MS").mean()
+            print(f"OK   {reihe['titel']}: {len(df)} Werte, zuletzt {letzte['wert']:.2f} "
+                  f"(Stand {stand})")
+        except Exception as e:  # eine fehlerhafte Quelle soll die anderen nicht stoppen
+            fehler.append(reihe["titel"])
+            print(f"FEHLER {reihe['titel']}: {e}")
+
+    # 3) Übersichtstabelle mit den letzten 12 Monaten (für Datawrapper-Tabelle mit Verlaufslinie)
+    if uebersicht:
+        tabelle = pd.DataFrame(uebersicht)
+        ende = max(s.index.max() for s in monatswerte.values())
+        monate = pd.date_range(end=ende, periods=12, freq="MS")
+        for m in monate:
+            tabelle[m.strftime("%Y-%m")] = [
+                round(monatswerte[t].get(m, float("nan")), 2) for t in tabelle["Indikator"]
+            ]
+        tabelle.to_csv(ORDNER / "uebersicht.csv", index=False)
+
+    (ORDNER / "stand.txt").write_text(
+        f"Letzter Abruf: {dt.datetime.now():%d.%m.%Y %H:%M}\n"
+        f"Erfolgreich: {len(uebersicht)} von {len(REIHEN)}\n", encoding="utf-8")
+
+    print(f"\nFertig: {len(uebersicht)} von {len(REIHEN)} Reihen aktualisiert. Dateien in: {ORDNER}")
+    if fehler:
+        print("Nicht aktualisiert: " + ", ".join(fehler))
+        sys.exit(1)  # macht Fehler in GitHub sichtbar (rotes Kreuz + E-Mail)
+
+
+if __name__ == "__main__":
+    main()
