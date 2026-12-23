@@ -1,0 +1,36 @@
+name: Daten abrufen
+
+on:
+  schedule:
+    - cron: "17 5 * * *"   # täglich 05:17 Uhr UTC (06:17 Uhr deutscher Winterzeit)
+  workflow_dispatch:        # erlaubt den Start per Knopfdruck unter "Actions"
+
+permissions:
+  contents: write           # nötig, damit die neuen Daten gespeichert werden
+
+jobs:
+  abruf:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Projekt holen
+        uses: actions/checkout@v4
+
+      - name: Python einrichten
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Pakete installieren
+        run: pip install -r requirements.txt
+
+      - name: Daten abrufen
+        run: python abruf.py
+
+      - name: Neue Daten speichern
+        if: always()          # auch speichern, wenn nur eine Quelle fehlschlägt
+        run: |
+          git config user.name "datenabruf-bot"
+          git config user.email "datenabruf-bot@users.noreply.github.com"
+          git add daten
+          git diff --staged --quiet || git commit -m "Daten aktualisiert"
+          git push
