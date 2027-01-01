@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Konjunkturdashboard | PLATOW</title>
+<title>PLATOW Konjunkturkompass</title>
 <style>
 /* =========================================================================
    PLATOW-Gestaltung: Open Sans, Orange #ec5017, Anthrazit #373f47, Schwarz.
@@ -207,76 +207,158 @@ table.werte th:first-child,table.werte td:first-child{text-align:left}
   .v-auswahl{border-left:0;padding-left:0;order:-1}
 }
 </style>
+<style>
+/* ---------- v4: Einleitung, Methodik-Fenster, Statuszeile, Trend ---------- */
+.intro{font-size:18px;line-height:1.6;max-width:820px;margin:0 0 18px}
+.intro a{font-weight:600}
+.info-knopf{display:inline-flex;align-items:center;gap:6px;font:600 13px var(--schrift);color:var(--orange);background:none;border:0;padding:4px 2px;cursor:pointer}
+.info-knopf:hover{text-decoration:underline}
+.info-knopf svg{width:16px;height:16px;flex:none}
+.info-rund{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1px solid var(--grau-hell);background:var(--weiss);color:var(--anthrazit);cursor:pointer;padding:0}
+.info-rund:hover{border-color:var(--orange);color:var(--orange)}
+.info-rund svg{width:16px;height:16px}
+.quelle-zeile{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px}
+.legende-mark{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:12.5px;color:var(--grau);margin:4px 0 0}
+.legende-mark .band{display:inline-block;width:16px;height:10px;background:rgba(55,63,71,.13);vertical-align:-1px;margin-right:6px}
+.legende-mark .strich{display:inline-block;width:0;height:12px;border-left:1.5px dashed #5f666d;vertical-align:-2px;margin:0 7px 0 4px}
+.legende-mark[hidden]{display:none}
+dialog.methodik{border:0;border-radius:10px;padding:0;width:min(700px,calc(100% - 24px));max-height:min(86vh,900px);box-shadow:0 20px 60px rgba(0,0,0,.25);color:var(--schwarz);font:15px/1.6 var(--schrift)}
+dialog.methodik::backdrop{background:rgba(20,24,28,.5)}
+.m-kopf{position:sticky;top:0;background:var(--weiss);display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:20px 26px 14px;border-bottom:1px solid var(--linie);z-index:1}
+.m-kopf h2{font-size:22px;margin:4px 0 0}
+.m-zu{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--grau-hell);background:var(--weiss);font-size:20px;line-height:1;cursor:pointer;color:var(--anthrazit)}
+.m-zu:hover{border-color:var(--anthrazit)}
+.m-inhalt{padding:6px 26px 24px}
+.m-inhalt section{padding:14px 0;border-bottom:1px solid var(--linie)}
+.m-inhalt section:last-child{border-bottom:0}
+.m-inhalt h3{font-size:15px;text-transform:uppercase;letter-spacing:.04em;color:var(--orange);margin:0 0 8px}
+.m-inhalt p{margin:0 0 8px}
+.m-inhalt dl{display:grid;grid-template-columns:170px minmax(0,1fr);gap:6px 16px;margin:0}
+.m-inhalt dt{font-weight:700;color:var(--anthrazit)}
+.m-inhalt dd{margin:0}
+.m-inhalt ul{margin:4px 0 0;padding-left:20px}
+.m-inhalt li{margin:2px 0}
+.m-inhalt code{font-size:12.5px;background:var(--flaeche);padding:1px 5px;border-radius:3px;word-break:break-all}
+.formel{background:var(--flaeche);border-radius:6px;padding:10px 14px;margin:6px 0 10px;font-weight:600}
+.m-inhalt table{border-collapse:collapse;width:100%;font-size:14px}
+.m-inhalt td,.m-inhalt th{text-align:left;padding:5px 8px 5px 0;border-bottom:1px solid var(--linie);vertical-align:top}
+@media(max-width:560px){.m-inhalt dl{grid-template-columns:1fr;gap:0 0}.m-inhalt dd{margin-bottom:8px}.m-kopf,.m-inhalt{padding-left:18px;padding-right:18px}}
+/* Statuszeile über der Vergleichsgrafik: feste Höhe, damit die Grafik nicht springt */
+.status{display:flex;align-items:center;gap:10px;min-height:46px;border-radius:4px;padding:7px 12px;font-size:13.5px;line-height:1.45;margin:0 0 6px;background:var(--flaeche);color:var(--grau)}
+.status.aktiv{background:var(--orange-hell);color:var(--schwarz);box-shadow:inset 0 0 0 1px #f6c7b3}
+.status .nr{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--orange);color:#fff;font-weight:700;font-size:13px}
+.status .zeiger-wert{float:right;margin-left:16px;font-weight:700;color:var(--anthrazit);font-variant-numeric:tabular-nums;white-space:nowrap}
+.status .txt{flex:1}
+@media(max-width:700px){.status{min-height:78px;align-items:flex-start}.status .zeiger-wert{display:block;margin:2px 0 0}}
+.ergebnis{font-size:14px;background:var(--flaeche);border-radius:4px;padding:10px 14px;margin:8px 0 0}
+.ergebnis:empty{display:none}
+.ergebnis b.t{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--grau);margin-bottom:2px}
+.ergebnis .zeile{display:flex;align-items:baseline;gap:8px}
+.ergebnis i{display:inline-block;width:12px;height:3px;border-radius:2px;flex:none;transform:translateY(-3px)}
+.kommentar-meta{display:block;font-size:12px;color:var(--grau);margin-top:4px}
+</style>
 </head>
 <body>
 <div class="vorschau">Vorschau – diese Seite wird später in den Inhaltsbereich von platow.de eingebettet. Kopf und Menü kommen dann von der Website.</div>
 <div class="seite"><div class="fehler" id="fehler"></div></div>
 <main id="app" class="seite" aria-live="polite"><p style="padding:40px 0">Daten werden geladen …</p></main>
+<dialog class="methodik" id="methodik" aria-labelledby="m-titel">
+  <div class="m-kopf"><div id="m-titel-box"></div><button class="m-zu" type="button" aria-label="Schließen" data-zu>×</button></div>
+  <div class="m-inhalt" id="m-inhalt"></div>
+</dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.1/echarts.min.js"></script>
 <script>
 /* =========================================================================
-   EINSTELLUNGEN – Texte und Indikatoren werden hier gepflegt.
-   Neuer Indikator: CSV in den Ordner daten/ legen und unten beim passenden
-   Bereich name, kurz, datei, einheit, art, dez, quelle, erscheint, info eintragen.
-   art: "niveau" = Indexstand oder Menge (Veränderung in %),
-        "rate"   = Wert in Prozent wie Zins oder Inflation (Veränderung in Prozentpunkten)
+   EINSTELLUNGEN – alle Texte, Indikatoren und Markierungen werden hier gepflegt.
+
+   Neuer Indikator: CSV in den Ordner daten/ legen und beim passenden Bereich
+   eintragen. Pflichtfelder: name, kurz, datei, einheit, art, dez, quelle.
+   Für das Methodik-Fenster außerdem: untertitel, definition, reihe, link,
+   bereinigung, erscheint.
+   art: "niveau" = Menge oder Preisindex    → Veränderungen in %
+        "rate"   = Prozentwert (Zins, Quote) → Veränderungen in Prozentpunkten (Pp)
+        "punkte" = Umfrage-Index oder Saldo  → Veränderungen in Punkten
    ========================================================================= */
 const KONFIG = {
-  titel: "Konjunkturdashboard",
-  fazit: "Hier steht das monatliche Fazit der Redaktion: zwei, drei Sätze zur wirtschaftlichen Lage und dazu, worauf es in den kommenden Wochen ankommt.",
+  titel: "PLATOW Konjunkturkompass",
+  kurztitel: "Konjunkturkompass",
+  einleitung: "Zwölf Indikatoren, vier Fragen, eine Einordnung: Der PLATOW Konjunkturkompass zeigt, wohin sich die deutsche Wirtschaft bewegt. Die Daten kommen direkt von Bundesbank, ifo Institut und weiteren Quellen, werden täglich automatisch abgerufen und von der PLATOW-Redaktion eingeordnet.",
+  artikelText: "aktuellen Konjunkturanalysen der Redaktion",
+  artikelLink: "",      // z. B. Link zur Themenseite Konjunktur auf platow.de
   autor: "Redaktion PLATOW",
   bloecke: [
     { slug: "stimmung", name: "Stimmung", frage: "Wohin dreht die Konjunktur?",
-      kommentar: "Platz für die Einschätzung der Redaktion zu diesem Bereich.",
+      kommentar: "Platz für die Einschätzung der Redaktion zu diesem Bereich.", kommentarAutor: "", kommentarDatum: "",
       indikatoren: [
-        { name: "ifo Geschäftserwartungen", kurz: "ifo-Erwartungen", datei: "daten/ifo_erwartungen.csv", einheit: "Punkte", art: "niveau", dez: 1,
-          quelle: "ifo Institut", erscheint: "monatlich, meist in der vierten Woche",
-          info: "Wie Unternehmen in Deutschland ihre Geschäfte in den kommenden sechs Monaten einschätzen. Index, 2015 = 100, saisonbereinigt. Gilt als wichtigster Frühindikator für die deutsche Wirtschaft." },
+        { name: "ifo Geschäftserwartungen", kurz: "ifo-Erwartungen", datei: "daten/ifo_erwartungen.csv", einheit: "Punkte", art: "punkte", dez: 1,
+          quelle: "ifo Institut", link: "https://www.ifo.de/umfragen/zeitreihen",
+          reihe: "ifo Geschäftsklima Deutschland – Geschäftserwartungen, Indexwerte (Excel-Datei „Deutschland“ des ifo Instituts)",
+          untertitel: "Index, 2015 = 100, saisonbereinigt · Erwartungen der Unternehmen für die nächsten sechs Monate",
+          definition: "Das ifo Institut befragt jeden Monat Unternehmen aus Verarbeitendem Gewerbe, Dienstleistungssektor, Handel und Bauhauptgewerbe (rund 9.000 Meldungen). Sie geben an, ob sie ihre Geschäfte in den nächsten sechs Monaten „günstiger“, „gleichbleibend“ oder „ungünstiger“ erwarten. Aus dem Anteil „günstiger“ minus dem Anteil „ungünstiger“ bildet das ifo einen Saldo und veröffentlicht ihn als Index mit dem Durchschnitt des Jahres 2015 = 100.",
+          einheitLang: "Indexpunkte (2015 = 100)",
+          bereinigung: "saisonbereinigt durch das ifo Institut. Durch die Saisonbereinigung können sich frühere Werte nachträglich leicht ändern.",
+          erscheint: "monatlich, für den laufenden Monat (Veröffentlichung meist in der zweiten Monatshälfte)" },
         { name: "ZEW-Konjunkturerwartungen" },
         { name: "Wöchentlicher Aktivitätsindex" },
       ]},
     { slug: "industrie", name: "Industrie und Außenhandel", frage: "Wie läuft das deutsche Geschäftsmodell?",
-      kommentar: "Platz für die Einschätzung der Redaktion zu diesem Bereich.",
+      kommentar: "Platz für die Einschätzung der Redaktion zu diesem Bereich.", kommentarAutor: "", kommentarDatum: "",
       indikatoren: [
         { name: "Auftragseingang Industrie" },
         { name: "Industrieproduktion" },
         { name: "Exporte in die USA und nach China" },
       ]},
     { slug: "finanzierung", name: "Finanzierung und Zinsen", frage: "Was heißt das für Banken und Unternehmen?",
-      kommentar: "Platz für die Einschätzung der Redaktion zu diesem Bereich.",
+      kommentar: "Platz für die Einschätzung der Redaktion zu diesem Bereich.", kommentarAutor: "", kommentarDatum: "",
       indikatoren: [
         { name: "Zinserwartung EZB in 12 Monaten" },
         { name: "Rendite 10-jährige Bundesanleihen", kurz: "Bund 10 J.", datei: "daten/bund_10j.csv", einheit: "%", art: "rate", dez: 2,
-          quelle: "Deutsche Bundesbank", erscheint: "börsentäglich",
-          info: "Rendite börsennotierter Bundeswertpapiere mit zehn Jahren Restlaufzeit. Referenzwert für langfristige Finanzierungskosten, vom Immobilienkredit bis zur Unternehmensanleihe." },
+          quelle: "Deutsche Bundesbank", link: "https://statistiken.bundesbank.de/statistiken-de/zeitreihen/BBSIS/D.I.ZAR.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A",
+          reihe: "BBSIS.D.I.ZAR.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A – „Aus der Zinsstruktur abgeleitete Renditen für Bundeswertpapiere mit jährlichen Kuponzahlungen / RLZ 10 Jahre / Tageswerte“",
+          untertitel: "% p. a., börsentäglich · Rendite einer Bundesanleihe mit genau zehn Jahren Restlaufzeit",
+          definition: "Die Bundesbank schätzt an jedem Börsentag aus den Kursen aller börsennotierten Bundeswertpapiere eine Zinsstrukturkurve (Svensson-Methode). Daraus leitet sie die Rendite einer Bundesanleihe mit jährlichen Kupons und genau zehn Jahren Restlaufzeit ab. Der Wert beschreibt damit eine rechnerische Standardanleihe. Er kann geringfügig von der Rendite der jeweils aktuellen zehnjährigen Bundesanleihe abweichen, die in Börsenmedien häufig zitiert wird.",
+          einheitLang: "Prozent pro Jahr",
+          bereinigung: "keine (Marktdaten)",
+          erscheint: "börsentäglich (Tageswerte)" },
         { name: "Kreditvergabe an Unternehmen" },
       ]},
     { slug: "preise", name: "Preise, Arbeit und Konsum", frage: "Was kommt bei den Haushalten an?",
-      kommentar: "Platz für die Einschätzung der Redaktion zu diesem Bereich.",
+      kommentar: "Platz für die Einschätzung der Redaktion zu diesem Bereich.", kommentarAutor: "", kommentarDatum: "",
       indikatoren: [
         { name: "Inflation Deutschland (HVPI)", kurz: "Inflation", datei: "daten/inflation.csv", einheit: "%", art: "rate", dez: 1,
-          quelle: "Deutsche Bundesbank / Eurostat", erscheint: "monatlich, Schnellschätzung zum Monatsende",
-          info: "Veränderung der Verbraucherpreise gegenüber dem Vorjahresmonat nach dem harmonisierten Verbraucherpreisindex (HVPI). Maßgeblich für die Geldpolitik der EZB, deren Ziel bei 2 % liegt." },
+          quelle: "Deutsche Bundesbank, Ursprungswerte: Statistisches Bundesamt", link: "https://statistiken.bundesbank.de/statistiken-de/zeitreihen/BBDP1/M.DE.N.HVPI.C.A00000.VGJ.LV",
+          reihe: "BBDP1.M.DE.N.HVPI.C.A00000.VGJ.LV – Harmonisierter Verbraucherpreisindex Deutschland, Gesamtindex, Veränderung gegenüber Vorjahr",
+          untertitel: "% gegenüber dem Vorjahresmonat, monatlich · Harmonisierter Verbraucherpreisindex",
+          definition: "Prozentuale Veränderung des Harmonisierten Verbraucherpreisindex (HVPI) für Deutschland gegenüber dem gleichen Monat des Vorjahres (Gesamtindex). Der HVPI wird in allen EU-Staaten nach einheitlichen Regeln berechnet und ist die Grundlage für das Inflationsziel der EZB von 2 % auf mittlere Sicht. Er kann von der nationalen Inflationsrate nach dem Verbraucherpreisindex (VPI) abweichen, die in Deutschland meist gemeldet wird.",
+          einheitLang: "Prozent gegenüber dem Vorjahresmonat",
+          bereinigung: "nicht saisonbereinigt; der Vergleich mit dem Vorjahresmonat gleicht übliche Saisonmuster weitgehend aus",
+          erscheint: "monatlich" },
         { name: "Arbeitslosenquote" },
         { name: "Einzelhandelsumsatz real" },
       ]},
   ],
-  // Ereignisse, die in den Grafiken grau hinterlegt werden und im Krisenvergleich wählbar sind
+  // Grau hinterlegt: Rezessionen im Euroraum laut CEPR-EABCN Euro Area Business Cycle Dating Committee
+  // (vom Quartal nach dem Höhepunkt bis zum Ende des Tiefpunkt-Quartals). Neue Feststellungen: eabcn.org/dc
+  rezessionen: [
+    { von: "2008-04-01", bis: "2009-06-30", text: "Höhepunkt 1. Quartal 2008, Tiefpunkt 2. Quartal 2009" },
+    { von: "2011-10-01", bis: "2013-03-31", text: "Höhepunkt 3. Quartal 2011, Tiefpunkt 1. Quartal 2013" },
+    { von: "2020-01-01", bis: "2020-06-30", text: "Höhepunkt 4. Quartal 2019, Tiefpunkt 2. Quartal 2020" },
+  ],
+  // Gestrichelte Linien in den Grafiken und Auswahl im Krisenvergleich (redaktionelle Auswahl)
   ereignisse: [
-    { name: "Finanzkrise", von: "2008-09-01", bis: "2009-06-01" },
-    { name: "Corona", von: "2020-03-01", bis: "2020-06-01" },
-    { name: "Energiekrise", von: "2022-02-01", bis: "2022-12-01" },
-    { name: "US-Zölle", von: "2025-04-01", bis: "2025-05-01" },
+    { kurz: "Lehman", name: "Finanzkrise", anlass: "Insolvenz der US-Investmentbank Lehman Brothers", datum: "2008-09-15" },
+    { kurz: "Corona", name: "Corona-Pandemie", anlass: "Die WHO erklärt Covid-19 zur Pandemie", datum: "2020-03-11" },
+    { kurz: "Ukraine", name: "Energiekrise", anlass: "Russlands Angriff auf die Ukraine", datum: "2022-02-24" },
+    { kurz: "US-Zölle", name: "US-Zollschock", anlass: "Die US-Regierung kündigt umfassende Importzölle an", datum: "2025-04-02" },
+    { kurz: "Iran", name: "Iran-Krieg", anlass: "Angriff der USA und Israels auf Iran, danach Blockade der Straße von Hormus", datum: "2026-02-28" },
   ],
   // Für die Einbettung in WordPress: Gibt es für einen Bereich eine eigene WordPress-Seite,
-  // deren Adresse hier eintragen. Links führen dann auf diese Seite statt auf die interne Unterseite.
-  // Leer lassen = Unterseiten innerhalb des Dashboards (…/#stimmung).
+  // deren Adresse hier eintragen. Leer lassen = Unterseiten innerhalb des Kompasses (…/#stimmung).
   wordpressSeiten: { uebersicht: "", stimmung: "", industrie: "", finanzierung: "", preise: "", vergleich: "", krisen: "" },
 };
-// Reihenfarben im Vergleich (auf Farbfehlsichtigkeit geprüft), Krisenfarben im Krisenvergleich
 const FARBEN = ["#ec5017", "#2f7fb8", "#373f47", "#8e5bb5"];
-const KRISENFARBEN = ["#373f47", "#2f7fb8", "#ec5017", "#8e5bb5"];
+const KRISENFARBEN = ["#373f47", "#2f7fb8", "#ec5017", "#8e5bb5", "#2a9d6f"];
 </script>
 
 <script>
@@ -285,13 +367,15 @@ const KRISENFARBEN = ["#373f47", "#2f7fb8", "#ec5017", "#8e5bb5"];
    Hilfsfunktionen
    ========================================================================= */
 const $ = id => document.getElementById(id);
-const T = 864e5;
+const T = 864e5, JAHR = 365.25 * T;
 const SCHRIFT = '"Open Sans", Arial, Helvetica, sans-serif';
 const MON = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const zahl = (v, d = 1) => v == null || !isFinite(v) ? "–" : v.toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d });
+const zahl = (v, d = 1) => v == null || !isFinite(v) ? "–" : v.toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d }).replace("-", "−");
 const vz = (v, d) => v == null || !isFinite(v) ? "–" : (Math.abs(v) < 0.5 * 10 ** -d ? "±" : v > 0 ? "+" : "−") + zahl(Math.abs(v), d);
-const datumText = (t, monatlich) => { const d = new Date(t); return monatlich ? `${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}` : d.toLocaleDateString("de-DE", { timeZone: "UTC" }); };
+const tagText = t => new Date(t).toLocaleDateString("de-DE", { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "numeric" });
+const monatText = t => { const d = new Date(t); return `${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+const datumText = (t, monatlich) => monatlich ? monatText(t) : tagText(t);
 const kurzMonat = t => { const d = new Date(t); return `${MON[d.getUTCMonth()]} ’${String(d.getUTCFullYear()).slice(2)}`; };
 const kurzName = i => i.kurz || i.name;
 const eingebettet = window.self !== window.top;
@@ -300,8 +384,9 @@ const ICON = {
   tabelle: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.5h11v9h-11zM2.5 6.5h11M2.5 9.5h11M6.5 3.5v9" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>',
   laden: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v7.5M4.8 7l3.2 3.2L11.2 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   link: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.6 9.4l2.8-2.8M7 4.6l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.3M9 11.4l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+  info: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 7.2v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="4.9" r="1" fill="currentColor"/></svg>',
   waagerecht: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h12" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.5 2"/></svg>',
-  trend: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 12.5l11-9" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.5 2"/><circle cx="2.8" cy="12.2" r="1.6" fill="currentColor"/><circle cx="13.2" cy="3.8" r="1.6" fill="currentColor"/></svg>',
+  trend: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.5l12-8" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.5 2"/><path d="M2.5 10l2-1 2 1.2 2-3 2 .6 2.5-3" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".55"/></svg>',
 };
 
 function finde(daten, t) {            // Index des letzten Punktes mit Datum <= t
@@ -309,11 +394,24 @@ function finde(daten, t) {            // Index des letzten Punktes mit Datum <= 
   while (lo <= hi) { const m = (lo + hi) >> 1; if (daten[m][0] <= t) { r = m; lo = m + 1; } else hi = m - 1; }
   return r;
 }
-const wertVor = (ind, t, tage) => { const k = finde(ind.daten, t - tage * T); return k < 0 ? null : ind.daten[k][1]; };
-const diff = (ind, a, b) => a == null || b == null ? null : ind.art === "rate" ? a - b : (a / b - 1) * 100;
-const diffEinheit = ind => ind.art === "rate" ? "Pp" : "%";
-const diffDez = ind => ind.art === "rate" ? 2 : 1;
+// Gleicher Kalendertag n Monate früher (31. März minus 1 Monat = 28./29. Februar)
+function minusMonate(t, n) {
+  const d = new Date(t), y = d.getUTCFullYear(), m = d.getUTCMonth() - n;
+  const letzter = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return Date.UTC(y, m, Math.min(d.getUTCDate(), letzter));
+}
+// Wert n Kalendermonate vor t: Wert an diesem Tag oder der letzte davor (Tageswerte: höchstens 10 Tage, Monatswerte: höchstens 40 Tage davor)
+function wertVorMonaten(ind, t, n) {
+  const ziel = minusMonate(t, n), k = finde(ind.daten, ziel);
+  if (k < 0) return null;
+  return ziel - ind.daten[k][0] <= (ind.monatlich ? 40 : 10) * T ? ind.daten[k][1] : null;
+}
+const diff = (ind, a, b) => a == null || b == null ? null : ind.art === "niveau" ? (a / b - 1) * 100 : a - b;
+const diffEinheit = ind => ind.art === "niveau" ? "%" : ind.art === "rate" ? "Pp" : ind.einheit;
+const diffDez = ind => ind.art === "niveau" ? 1 : ind.dez ?? (ind.art === "rate" ? 2 : 1);
+const dativ = e => e === "Punkte" ? "Punkten" : e;
 const diffText = (ind, v) => `${vz(v, diffDez(ind))} ${diffEinheit(ind)}`;
+const diffErklaerung = ind => ind.art === "niveau" ? "Veränderung in Prozent" : ind.art === "rate" ? "Differenz in Prozentpunkten" : `Differenz in ${dativ(ind.einheit)}`;
 // Veränderung mit Pfeil; Farbe nur für die Richtung (grün = gestiegen, rot = gesunken)
 function aend(ind, v, zusatz = "") {
   const d = diffDez(ind), gerundet = v == null ? 0 : Math.round(v * 10 ** d);
@@ -321,18 +419,33 @@ function aend(ind, v, zusatz = "") {
   const p = kl === "auf" ? "▲" : kl === "ab" ? "▼" : "";
   return `<span class="aend ${kl}">${p ? `<span class="p" aria-hidden="true">${p}</span>` : ""}${diffText(ind, v)}${zusatz ? `<small>${zusatz}</small>` : ""}</span>`;
 }
+const richtungsFarbe = x => x == null || Math.abs(x) < 1e-9 ? "#5f666d" : x > 0 ? "#1a7f37" : "#c62828";
 
-function monatsreihe(ind) {           // tägliche Reihen zu Monatsdurchschnitten verdichten
+function monatsreihe(ind) {           // Tageswerte zu Monatsdurchschnitten verdichten
   if (ind.monatlich) return ind.daten;
   const m = new Map();
   for (const [t, v] of ind.daten) { const d = new Date(t), k = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1); const e = m.get(k) || [0, 0]; e[0] += v; e[1]++; m.set(k, e); }
   return [...m].map(([k, [s, n]]) => [k, s / n]);
+}
+// Beschriftung eines Monatswerts; bei Tagesreihen Hinweis auf Durchschnitt, im laufenden Monat bis zu welchem Tag
+function monatsLabel(ind, t) {
+  if (!ind.tagesreihe) return monatText(t);
+  const letzter = ind.letzterTag, lm = new Date(letzter);
+  const istLetzter = t === Date.UTC(lm.getUTCFullYear(), lm.getUTCMonth(), 1);
+  return `${monatText(t)}, Ø${istLetzter ? " bis " + tagText(letzter).slice(0, 6) : ""}`;
 }
 function schoeneSkala(min, max) {     // runde Achsengrenzen mit etwas Luft
   let r = max - min; if (!(r > 0)) r = Math.abs(max) * 0.1 || 1;
   const roh = r / 4, p = Math.pow(10, Math.floor(Math.log10(roh))), n = roh / p;
   const schritt = (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * p;
   return { lo: Math.floor((min - r * 0.06) / schritt) * schritt, hi: Math.ceil((max + r * 0.06) / schritt) * schritt };
+}
+const mittelwert = w => w.reduce((a, b) => a + b, 0) / w.length;
+const stdabw = w => { const m = mittelwert(w); return Math.sqrt(w.reduce((a, b) => a + (b - m) ** 2, 0) / (w.length - 1)); };
+function regression(pts) {            // Kleinste-Quadrate-Gerade y = a + b·x
+  const n = pts.length, mx = mittelwert(pts.map(p => p[0])), my = mittelwert(pts.map(p => p[1]));
+  let sxx = 0, sxy = 0; pts.forEach(([x, y]) => { sxx += (x - mx) ** 2; sxy += (x - mx) * (y - my); });
+  const b = sxy / sxx; return { a: my - b * mx, b, n };
 }
 function speichere(name, inhalt, typ) {
   const a = document.createElement("a");
@@ -344,7 +457,6 @@ async function kopiere(text, knopf) {
   try { await navigator.clipboard.writeText(text); const alt = span.textContent; span.textContent = "Kopiert"; setTimeout(() => span.textContent = alt, 1500); }
   catch (e) { prompt("Link kopieren:", text); }
 }
-// Ziel eines Links: eigene WordPress-Seite (falls eingetragen) oder interne Unterseite
 function ziel(slug) {
   const wp = KONFIG.wordpressSeiten[slug || "uebersicht"];
   return wp ? `href="${esc(wp)}" target="_top"` : `href="#${slug || ""}"`;
@@ -354,7 +466,7 @@ const teilAdresse = slug => KONFIG.wordpressSeiten[slug || "uebersicht"] || loca
 /* =========================================================================
    Daten laden
    ========================================================================= */
-let ALLE = [];
+let ALLE = [], ABRUF = null;
 function leseCsv(text) {
   return text.trim().split(/\r?\n/).slice(1).map(z => { const t = z.split(","); return [Date.parse(t[0]), parseFloat(t[t.length - 1])]; })
     .filter(p => isFinite(p[0]) && isFinite(p[1])).sort((a, b) => a[0] - b[0]);
@@ -362,28 +474,40 @@ function leseCsv(text) {
 async function lade() {
   ALLE = KONFIG.bloecke.flatMap((b, bi) => b.indikatoren.map((i, k) => Object.assign(i, { block: bi, pos: k, id: `${b.slug}-${k}` })));
   let fehler = 0;
-  await Promise.all(ALLE.filter(i => i.datei).map(async i => {
-    try {
-      const a = await fetch(i.datei + "?t=" + Date.now()); if (!a.ok) throw new Error(a.status);
-      i.daten = leseCsv(await a.text());
-      if (!i.daten.length) throw new Error("leer");
-      const abst = i.daten.slice(1).map((p, k) => p[0] - i.daten[k][0]).sort((a, b) => a - b);
-      i.monatlich = abst[abst.length >> 1] > 20 * T;
-      i.monate = monatsreihe(i);
-    } catch (e) { i.daten = null; fehler++; }
-  }));
+  const frisch = "?t=" + Date.now();
+  await Promise.all([
+    ...ALLE.filter(i => i.datei).map(async i => {
+      try {
+        const a = await fetch(i.datei + frisch); if (!a.ok) throw new Error(a.status);
+        i.daten = leseCsv(await a.text());
+        if (i.daten.length < 2) throw new Error("leer");
+        const abst = i.daten.slice(1).map((p, k) => p[0] - i.daten[k][0]).sort((a, b) => a - b);
+        i.monatlich = abst[abst.length >> 1] > 20 * T;
+        i.tagesreihe = !i.monatlich;
+        i.letzterTag = i.daten.at(-1)[0];
+        i.monate = monatsreihe(i);
+      } catch (e) { i.daten = null; fehler++; }
+    }),
+    // Zeitpunkt des letzten automatischen Abrufs (schreibt abruf.py in UTC)
+    fetch("daten/stand.txt" + frisch).then(a => a.ok ? a.text() : "").then(t => {
+      const m = t.match(/(\d{2})\.(\d{2})\.(\d{4})\s+(\d{2}):(\d{2})/);
+      if (m) ABRUF = new Date(Date.UTC(+m[3], +m[2] - 1, +m[1], +m[4], +m[5]));
+    }).catch(() => {}),
+  ]);
   if (fehler) { $("fehler").style.display = "block"; $("fehler").textContent = "Einige Daten konnten nicht geladen werden. Die Seite muss über GitHub Pages oder einen Webserver aufgerufen werden; als lokal geöffnete Datei kann sie keine Daten nachladen."; }
 }
 const mitDaten = () => ALLE.filter(i => i.daten);
+const abrufText = () => ABRUF ? ABRUF.toLocaleString("de-DE", { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) + " Uhr" : null;
+const neuesterWert = () => tagText(Math.max(...mitDaten().map(i => i.daten.at(-1)[0])));
+const standHtml = () => abrufText() ? `<span>Daten zuletzt abgerufen: ${abrufText()}</span>` : `<span>Neuester Wert vom ${neuesterWert()}</span>`;
 
 function kennzahlen(i) {
-  const d = i.daten, [t, v] = d.at(-1), m = i.monate.map(p => p[1]);
-  const mittel = m.reduce((a, b) => a + b, 0) / m.length;
-  let kMin = 0, kMax = 0; i.monate.forEach((p, k) => { if (p[1] < i.monate[kMin][1]) kMin = k; if (p[1] > i.monate[kMax][1]) kMax = k; });
-  const letzterMonat = i.monate.at(-1)[1];
-  const anteil = Math.round(m.filter(x => x < letzterMonat).length / m.length * 100);
-  return { t, v, vm: diff(i, v, wertVor(i, t, 28)), vj: diff(i, v, wertVor(i, t, 365)), mittel,
-    min: i.monate[kMin], max: i.monate[kMax], anteil, seit: new Date(d[0][0]).getUTCFullYear() };
+  const [t, v] = i.daten.at(-1), M = i.monate, w = M.map(p => p[1]);
+  let kMin = 0, kMax = 0; M.forEach((p, k) => { if (p[1] < M[kMin][1]) kMin = k; if (p[1] > M[kMax][1]) kMax = k; });
+  const aktuell = M.at(-1)[1], frueher = w.slice(0, -1);
+  return { t, v, vm: diff(i, v, wertVorMonaten(i, t, 1)), vj: diff(i, v, wertVorMonaten(i, t, 12)), mittel: mittelwert(w),
+    min: M[kMin], max: M[kMax], anteil: frueher.length ? Math.round(frueher.filter(x => x < aktuell).length / frueher.length * 100) : null,
+    start: M[0][0], nMonate: M.length };
 }
 
 /* =========================================================================
@@ -393,13 +517,13 @@ const SPARK = {};
 function sparkline(i) {
   const m = i.monate.slice(-24); if (m.length < 2) return "";
   const w = m.map(p => p[1]), B = 124, H = 44;
-  const lo = Math.min(...w), hi = Math.max(...w), r = hi - lo || 1, mittel = w.reduce((a, b) => a + b, 0) / w.length;
+  const lo = Math.min(...w), hi = Math.max(...w), r = hi - lo || 1, mittel = mittelwert(w);
   const x = k => 3 + k / (w.length - 1) * (B - 8), y = v => H - 5 - (v - lo) / r * (H - 12);
   const ref = lo < 0 && hi > 0 ? 0 : mittel;
   SPARK[i.id] = { m, x, y, i, B };
   const d = i.dez ?? 1;
   return `<div class="spark" data-spark="${i.id}">
-    <svg viewBox="0 0 ${B} ${H}" width="${B}" height="${H}" role="img" aria-label="Verlauf der letzten 24 Monate: von ${zahl(w[0], d)} im ${datumText(m[0][0], true)} auf ${zahl(w.at(-1), d)} im ${datumText(m.at(-1)[0], true)}. Gestrichelt: ${ref === 0 ? "Nulllinie" : "Durchschnitt dieser Zeit"}">
+    <svg viewBox="0 0 ${B} ${H}" width="${B}" height="${H}" role="img" aria-label="Verlauf der letzten 24 Monate${i.tagesreihe ? " (Monatsdurchschnitte)" : ""}: von ${zahl(w[0], d)} im ${monatText(m[0][0])} auf ${zahl(w.at(-1), d)} im ${monatText(m.at(-1)[0])}. Gestrichelt: ${ref === 0 ? "Nulllinie" : "Durchschnitt dieser 24 Monate"}">
       <line class="ref" x1="3" x2="${B - 5}" y1="${y(ref).toFixed(1)}" y2="${y(ref).toFixed(1)}"/>
       <line class="fuehrung" x1="0" x2="0" y1="0" y2="${H}"/>
       <polyline class="verlauf" points="${w.map((v, k) => `${x(k).toFixed(1)},${y(v).toFixed(1)}`).join(" ")}"/>
@@ -419,7 +543,7 @@ function bindeSparks(wurzel) {
       const k = Math.max(0, Math.min(d.m.length - 1, Math.round((vx - 3) / (d.B - 8) * (d.m.length - 1))));
       const [t, v] = d.m[k], px = d.x(k), py = d.y(v);
       zeiger.setAttribute("cx", px); zeiger.setAttribute("cy", py); fuehrung.setAttribute("x1", px); fuehrung.setAttribute("x2", px);
-      tipp.innerHTML = `<span class="g">${datumText(t, true)}${d.i.monatlich ? "" : ", Ø"}</span> <b>${zahl(v, d.i.dez ?? 1)} ${esc(d.i.einheit)}</b>`;
+      tipp.innerHTML = `<span class="g">${monatsLabel(d.i, t)}</span> <b>${zahl(v, d.i.dez ?? 1)} ${esc(d.i.einheit)}</b>`;
       el.classList.add("aktiv");
       const links = px / d.B * r.width, halb = tipp.offsetWidth / 2;
       tipp.style.left = Math.min(links, el.offsetWidth - halb + 4) + "px";
@@ -431,39 +555,58 @@ function bindeSparks(wurzel) {
 }
 
 /* =========================================================================
-   Diagramm-Baustein (Einzelgrafiken und Vergleich), Gestaltung nach Our World in Data
+   Darstellungen (Transformationen)
    ========================================================================= */
-const MODI = {
-  orig: { name: "Originalwerte" },
-  vj: { name: "Veränderung ggü. Vorjahr" },
-  seit: { name: "Seit Zeitraumbeginn (Index = 100)" },
-  z: { name: "Standardisiert (Abstand zum Durchschnitt)" },
-};
-const modusName = (m, inds) => m === "seit" && inds[0].art === "rate" ? "Seit Zeitraumbeginn (in Pp)" : MODI[m].name;
-function modusEinheit(modus, inds) {
+const MODI = { orig: "Originalwerte", vj: "Veränderung ggü. Vorjahr", seit: "Seit Zeitraumbeginn", z: "Standardisiert (z-Wert)" };
+function modusName(m, inds) {
   const i = inds[0];
+  if (m === "seit") return i.art === "niveau" ? "Seit Zeitraumbeginn (Index = 100)" : `Seit Zeitraumbeginn (Differenz in ${dativ(diffEinheit(i))})`;
+  if (m === "vj") return `Veränderung ggü. Vorjahr (in ${dativ(diffEinheit(i))})`;
+  return MODI[m];
+}
+function modusEinheit(modus, i) {
   if (modus === "orig") return i.einheit;
-  if (modus === "vj") return i.art === "rate" ? "Pp" : "%";
-  if (modus === "seit") return i.art === "rate" ? "Pp" : "Index";
-  return "σ";
+  if (modus === "seit" && i.art === "niveau") return "Index";
+  if (modus === "z") return "σ";
+  return diffEinheit(i);
+}
+function steigungsEinheit(modus, i, kurz) {
+  if (modus === "z") return kurz ? "σ" : "Standardabweichungen";
+  if (modus === "seit" && i.art === "niveau") return kurz ? "Indexpkt." : "Indexpunkte";
+  const e = modus === "orig" ? (i.einheit === "%" ? "Pp" : i.einheit) : diffEinheit(i) === "%" ? "Pp" : diffEinheit(i);
+  return e === "Pp" ? (kurz ? "Pp" : "Prozentpunkte") : e;
 }
 function moeglich(modus, inds) {
   const gleich = f => new Set(inds.map(f)).size === 1;
   if (modus === "orig") return gleich(i => i.einheit);
-  if (modus === "vj" || modus === "seit") return gleich(i => i.art);
+  if (modus === "vj" || modus === "seit") return gleich(i => i.art) && gleich(i => diffEinheit(i));
   return true;
 }
-function transformiere(i, modus, von) {
+function transformiere(i, modus, von, zRef) {
   const d = i.daten;
   if (modus === "orig") return d.map(([t, v]) => [t, v]);
-  if (modus === "vj") return d.map(([t, v]) => [t, diff(i, v, wertVor(i, t, 365))]).filter(p => p[1] != null);
+  if (modus === "vj") return d.map(([t, v]) => [t, diff(i, v, wertVorMonaten(i, t, 12))]).filter(p => p[1] != null);
   if (modus === "seit") {
-    const k = Math.max(0, finde(d, von - 1) + 1), b = d[Math.min(k, d.length - 1)][1];
-    return d.map(([t, v]) => [t, i.art === "rate" ? v - b : v / b * 100]);
+    const k = Math.min(d.length - 1, Math.max(0, finde(d, von - 1) + 1)), b = d[k][1];
+    return d.map(([t, v]) => [t, i.art === "niveau" ? v / b * 100 : v - b]);
   }
-  const w = d.map(p => p[1]), m = w.reduce((a, b) => a + b, 0) / w.length, sd = Math.sqrt(w.reduce((a, b) => a + (b - m) ** 2, 0) / w.length) || 1;
+  const r = zRef && zRef.werte.get(i.id);
+  const m = r ? r.m : mittelwert(d.map(p => p[1])), sd = r ? r.sd : stdabw(d.map(p => p[1]));
   return d.map(([t, v]) => [t, (v - m) / sd]);
 }
+// z-Werte: Mittelwert und Standardabweichung je Reihe aus dem gemeinsamen Zeitraum aller gewählten Reihen
+function zReferenz(inds) {
+  const von = Math.max(...inds.map(i => i.daten[0][0])), bis = Math.min(...inds.map(i => i.daten.at(-1)[0]));
+  const werte = new Map();
+  inds.forEach(i => { const w = i.daten.filter(p => p[0] >= von && p[0] <= bis).map(p => p[1]); werte.set(i.id, { m: mittelwert(w), sd: stdabw(w), n: w.length }); });
+  return { von, bis, werte, n: werte.get(inds[0].id).n };
+}
+// Für Vergleiche: Monatswerte (Tagesreihen als Monatsdurchschnitt)
+const alsMonate = i => i.monatlich ? i : Object.assign(Object.create(i), { daten: i.monate, monatlich: true });
+
+/* =========================================================================
+   Diagramm-Baustein, Gestaltung nach dem Vorbild von Our World in Data
+   ========================================================================= */
 const AKTIVE = [];
 function achsenText(v) { const d = new Date(v); return d.getMonth() === 0 && d.getDate() === 1 ? String(d.getFullYear()) : `${MON[d.getMonth()]} ’${String(d.getFullYear()).slice(2)}`; }
 const TIPP_STIL = { backgroundColor: "#fff", borderColor: "#e2e4e7", borderWidth: 1, padding: [10, 12], textStyle: { color: "#000", fontSize: 13, fontFamily: SCHRIFT },
@@ -475,73 +618,78 @@ function diagramm(el, inds, opt = {}) {
   const ro = new ResizeObserver(() => { const s = el.clientWidth < 560; ch.resize(); if (s !== schmal) { schmal = s; neu(); } });
   ro.observe(el);
   const ende = Math.max(...inds.map(i => i.daten.at(-1)[0])), anfang = Math.min(...inds.map(i => i.daten[0][0]));
-  const S = { modus: opt.modus || "orig", von: Math.max(anfang, ende - 5 * 365.25 * T), bis: ende,
-    ereignisse: true, schnitt: inds.length === 1, linien: [], erster: null, werkzeug: null };
-  const multi = inds.length > 1;
-  const dez = () => S.modus === "orig" ? inds[0].dez ?? 1 : S.modus === "z" ? 1 : inds[0].art === "rate" ? 2 : 1;
-  const einheit = () => modusEinheit(S.modus, inds);
+  const S = { modus: opt.modus || "orig", von: Math.max(anfang, ende - 5 * JAHR), bis: ende, markierung: true, schnitt: inds.length === 1,
+    linien: [], trend: null, trendStart: null, werkzeug: null };
+  const multi = inds.length > 1, i0 = inds[0];
+  const dez = () => S.modus === "orig" ? i0.dez ?? 1 : S.modus === "z" || (S.modus === "seit" && i0.art === "niveau") ? 1 : diffDez(i0);
+  const einheit = () => modusEinheit(S.modus, i0);
   const anhaengen = () => ["%", "Pp", "σ"].includes(einheit());
-  const fmtWert = v => S.modus === "seit" && inds[0].art !== "rate" ? zahl(v, 1) : S.modus === "orig" || S.modus === "z" ? zahl(v, dez()) : vz(v, dez());
+  const fmtWert = v => S.modus === "orig" || (S.modus === "seit" && i0.art === "niveau") ? zahl(v, dez()) : vz(v, dez());
+  const mitEinheit = v => `${fmtWert(v)} ${einheit()}`;
+  const steigungDez = () => S.modus === "z" ? 2 : dez();
 
   function serien() {
     const out = [];
     inds.forEach((i, k) => {
-      const daten = transformiere(i, S.modus, S.von);
+      const daten = transformiere(i, S.modus, S.von, opt.zRef);
       const sichtbar = daten.filter(p => p[0] >= S.von && p[0] <= S.bis), letzter = sichtbar.at(-1);
       const ml = [];
-      if (k === 0 && S.schnitt && S.modus === "orig") {
-        const m = i.daten.reduce((a, p) => a + p[1], 0) / i.daten.length;
-        ml.push({ yAxis: m, lineStyle: { color: "#8a9199", type: [4, 3], width: 1 }, label: { formatter: `Ø seit ${new Date(i.daten[0][0]).getUTCFullYear()}: ${zahl(m, i.dez ?? 1)}`, position: "insideStartTop", color: "#5f666d", fontSize: 12, fontFamily: SCHRIFT } });
+      if (k === 0) {
+        if (S.schnitt && S.modus === "orig" && !multi) {
+          const m = mittelwert(i.monate.map(p => p[1]));
+          ml.push({ yAxis: m, lineStyle: { color: "#8a9199", type: [4, 3], width: 1 }, label: { formatter: `Ø seit ${monatText(i.monate[0][0])}: ${zahl(m, i.dez ?? 1)}`, position: "insideStartTop", color: "#5f666d", fontSize: 12, fontFamily: SCHRIFT, backgroundColor: "rgba(255,255,255,.88)", padding: [1, 4], borderRadius: 2 } });
+        }
+        if (S.modus !== "orig") ml.push({ yAxis: S.modus === "seit" && i.art === "niveau" ? 100 : 0, lineStyle: { color: "#373f47", type: "solid", width: 1 }, label: { show: false } });
+        if (S.markierung) KONFIG.ereignisse.forEach(e => ml.push({ xAxis: Date.parse(e.datum), lineStyle: { color: "#5f666d", type: [4, 3], width: 1 },
+          label: { formatter: e.kurz, position: "insideEndTop", color: "#5f666d", fontSize: 11, fontFamily: SCHRIFT } }));
+        S.linien.forEach(y => ml.push({ yAxis: y, lineStyle: { color: "#000", type: "dashed", width: 1.5 }, label: { formatter: mitEinheit(y), position: "insideEndTop", color: "#000", fontWeight: 600, fontFamily: SCHRIFT } }));
+        if (S.trendStart != null) ml.push({ xAxis: S.trendStart, lineStyle: { color: "#000", type: "dashed", width: 1.5 }, label: { formatter: "Anfang", position: "insideEndTop", color: "#000", fontWeight: 700, fontFamily: SCHRIFT } });
       }
-      if (k === 0 && S.modus !== "orig") ml.push({ yAxis: S.modus === "seit" && i.art !== "rate" ? 100 : 0, lineStyle: { color: "#373f47", type: "solid", width: 1 }, label: { show: false } });
-      if (k === 0) S.linien.forEach(l => {
-        if (l.art === "h") ml.push({ yAxis: l.y, lineStyle: { color: "#000", type: "dashed", width: 1.5 }, label: { formatter: fmtWert(l.y), position: "insideEndTop", color: "#000", fontFamily: SCHRIFT } });
-        else { const proJahr = (l.y2 - l.y1) / ((l.x2 - l.x1) / (365.25 * T));
-          ml.push([{ coord: [l.x1, l.y1], lineStyle: { color: "#000", type: "dashed", width: 1.5 }, label: { formatter: `Trend: ${vz(proJahr, dez())} pro Jahr`, position: "middle", color: "#000", fontWeight: "bold", fontFamily: SCHRIFT, backgroundColor: "rgba(255,255,255,.92)", padding: [2, 5], borderRadius: 3 } }, { coord: [l.x2, l.y2] }]); }
-      });
       const wert = letzter ? fmtWert(letzter[1]) : "";
       const endLabel = !multi
         ? { show: !!letzter, formatter: () => wert, backgroundColor: FARBEN[k], color: "#fff", fontWeight: "bold", fontFamily: SCHRIFT, fontSize: 12.5, padding: [3, 6], borderRadius: 3, distance: 8 }
         : { show: !!letzter, distance: 8, fontFamily: SCHRIFT, formatter: () => schmal ? `{v|${wert}}` : `{n|${kurzName(i)}} {v|${wert}}`,
             rich: { n: { color: FARBEN[k], fontWeight: 600, fontSize: 12.5, fontFamily: SCHRIFT }, v: { color: schmal ? FARBEN[k] : "#000", fontWeight: 700, fontSize: 12.5, fontFamily: SCHRIFT } } };
-      out.push({ id: "s" + k, name: i.name, type: "line", data: daten, showSymbol: false, sampling: "lttb",
+      out.push({ id: "s" + k, name: kurzName(i), type: "line", data: daten, showSymbol: false, sampling: "lttb",
         lineStyle: { width: multi ? 2 : 2.5, color: FARBEN[k] }, itemStyle: { color: FARBEN[k], borderColor: "#fff", borderWidth: 2 }, symbol: "circle", symbolSize: 9,
         emphasis: { focus: "none", scale: false, lineStyle: { width: multi ? 2 : 2.5 } },
         endLabel, labelLayout: { moveOverlap: "shiftY" },
         markLine: { symbol: "none", silent: true, animation: false, data: ml },
-        markArea: k === 0 && S.ereignisse ? { silent: true, itemStyle: { color: "rgba(55,63,71,.07)" }, label: { color: "#5f666d", fontSize: 11, fontFamily: SCHRIFT, position: "insideTop" },
-          data: KONFIG.ereignisse.map(e => [{ name: e.name, xAxis: Date.parse(e.von) }, { xAxis: Date.parse(e.bis) + 20 * T }]) } : { data: [] } });
+        markArea: k === 0 && S.markierung ? { silent: true, itemStyle: { color: "rgba(55,63,71,.09)" }, data: KONFIG.rezessionen.map(r => [{ xAxis: Date.parse(r.von) }, { xAxis: Date.parse(r.bis) }]) } : { data: [] } });
       out.push({ id: "p" + k, type: "scatter", data: letzter ? [letzter] : [], symbolSize: 9, itemStyle: { color: FARBEN[k], borderColor: "#fff", borderWidth: 2 }, silent: true, tooltip: { show: false }, z: 5 });
     });
-    out.push({ id: "erster", type: "scatter", data: S.erster ? [[S.erster.x, S.erster.y]] : [], symbol: "circle", symbolSize: 11, itemStyle: { color: "#000" }, silent: true, tooltip: { show: false }, z: 6 });
+    (S.trend ? S.trend.erg : []).forEach(r => out.push({ id: "tr" + r.k, type: "line", silent: true, tooltip: { show: false }, showSymbol: false, z: 4,
+      data: [[S.trend.x1, r.a + r.b * S.trend.x1], [S.trend.x2, r.a + r.b * S.trend.x2]], lineStyle: { type: [6, 4], width: 2, color: FARBEN[r.k] },
+      endLabel: { show: true, formatter: () => `${vz(r.b * JAHR, steigungDez())} ${steigungsEinheit(S.modus, inds[r.k], true)}/Jahr`, color: FARBEN[r.k], fontWeight: 700, fontFamily: SCHRIFT, fontSize: 12,
+        backgroundColor: "rgba(255,255,255,.92)", padding: [2, 5], borderRadius: 3, distance: 6 } }));
     return out;
   }
   function tooltip(ps) {
     if (!ps.length) return "";
-    const t = ps[0].axisValue, mon = inds.every(i => i.monatlich);
-    let h = `<div style="font-weight:700;margin-bottom:2px">${datumText(t, mon)}</div>`;
+    const t = ps[0].axisValue, alleMonatlich = inds.every(i => i.monatlich);
+    let h = `<div style="font-weight:700;margin-bottom:2px">${alleMonatlich ? (inds.length === 1 ? monatsLabel(i0, t) : monatText(t)) : tagText(t)}</div>`;
     inds.forEach((i, k) => {
       const idx = finde(i.daten, t); if (idx < 0) return;
-      const [ti, v] = i.daten[idx], vm = diff(i, v, wertVor(i, ti, 28)), vj = diff(i, v, wertVor(i, ti, 365));
-      const tr = S.modus !== "orig" ? (transformiere(i, S.modus, S.von).find(p => p[0] === ti) || [])[1] : null;
-      const farbe = x => x == null || Math.abs(x) < 1e-9 ? "#5f666d" : x > 0 ? "#1a7f37" : "#c62828";
-      h += `<div style="margin-top:6px"><span style="display:inline-block;width:10px;height:10px;border-radius:5px;background:${FARBEN[k]};margin-right:6px"></span>${multi ? esc(kurzName(i)) + ": " : ""}<b>${zahl(v, i.dez ?? 1)} ${esc(i.einheit)}</b>`
-        + (tr != null ? ` <span style="color:#5f666d">(${fmtWert(tr)} ${esc(einheit())})</span>` : "")
-        + `<br><span style="font-size:12px;color:#5f666d">ggü. Vormonat <b style="color:${farbe(vm)}">${diffText(i, vm)}</b> · ggü. Vorjahr <b style="color:${farbe(vj)}">${diffText(i, vj)}</b>${multi && !mon ? "" : ""}</span></div>`;
+      const [ti, v] = i.daten[idx], vm = diff(i, v, wertVorMonaten(i, ti, 1)), vj = diff(i, v, wertVorMonaten(i, ti, 12));
+      const tr = S.modus !== "orig" ? (transformiere(i, S.modus, S.von, opt.zRef).find(p => p[0] === ti) || [])[1] : null;
+      const zusatz = multi && i.tagesreihe ? ` <span style="color:#5f666d;font-size:12px">(${monatsLabel(i, ti).split(", ")[1]})</span>` : "";
+      h += `<div style="margin-top:6px"><span style="display:inline-block;width:10px;height:10px;border-radius:5px;background:${FARBEN[k]};margin-right:6px"></span>${multi ? esc(kurzName(i)) + ": " : ""}<b>${zahl(v, i.dez ?? 1)} ${esc(i.einheit)}</b>${zusatz}`
+        + (tr != null ? ` <span style="color:#5f666d">→ ${fmtWert(tr)} ${esc(einheit())}</span>` : "")
+        + `<br><span style="font-size:12px;color:#5f666d">ggü. Vormonat <b style="color:${richtungsFarbe(vm)}">${diffText(i, vm)}</b> · ggü. Vorjahr <b style="color:${richtungsFarbe(vj)}">${diffText(i, vj)}</b></span></div>`;
     });
     return h;
   }
   const zeitText = () => [
-    { id: "gvon", type: "text", left: 0, bottom: 14, silent: true, style: { text: datumText(S.von, true), fill: "#373f47", font: `600 12px ${SCHRIFT}` } },
-    { id: "gbis", type: "text", right: 0, bottom: 14, silent: true, style: { text: datumText(S.bis, true), fill: "#373f47", font: `600 12px ${SCHRIFT}`, align: "right" } },
+    { id: "gvon", type: "text", left: 0, bottom: 14, silent: true, style: { text: monatText(S.von), fill: "#373f47", font: `600 12px ${SCHRIFT}` } },
+    { id: "gbis", type: "text", right: 0, bottom: 14, silent: true, style: { text: monatText(S.bis), fill: "#373f47", font: `600 12px ${SCHRIFT}`, align: "right" } },
   ];
   function option() {
     const e = einheit(), suffix = anhaengen();
     return {
       animation: false, textStyle: { fontFamily: SCHRIFT },
-      grid: { left: 2, containLabel: true, right: multi ? (schmal ? 54 : 150) : (schmal ? 58 : 72), top: (multi && schmal ? 34 : 0) + (suffix ? 16 : 34), bottom: 56 },
+      grid: { left: 2, containLabel: true, right: multi ? (schmal ? 54 : 150) : (schmal ? 58 : 72), top: (multi && schmal ? 34 : 0) + (suffix ? 18 : 34), bottom: 56 },
       legend: { show: multi && schmal, top: 0, left: 0, icon: "roundRect", itemWidth: 14, itemHeight: 4, textStyle: { color: "#000", fontSize: 12, fontFamily: SCHRIFT }, data: inds.map(i => kurzName(i)), selectedMode: false },
-      tooltip: { trigger: "axis", formatter: tooltip, ...TIPP_STIL, axisPointer: { type: "line", lineStyle: { color: "#9aa3ab" } } },
+      tooltip: { trigger: "axis", showContent: !S.werkzeug, formatter: tooltip, ...TIPP_STIL, axisPointer: { type: "line", lineStyle: { color: "#9aa3ab" } } },
       xAxis: { type: "time", axisLine: { lineStyle: { color: "#9aa3ab" } }, axisTick: { show: false }, splitLine: { show: false }, axisLabel: { color: "#5f666d", fontSize: 12, hideOverlap: true, formatter: achsenText } },
       yAxis: { type: "value", scale: true, name: suffix ? "" : e, nameTextStyle: { color: "#5f666d", fontSize: 12, align: "left", padding: [0, 0, 2, 0] },
         min: v => schoeneSkala(v.min, v.max).lo, max: v => schoeneSkala(v.min, v.max).hi, splitNumber: 5, axisLine: { show: false }, axisTick: { show: false },
@@ -558,24 +706,38 @@ function diagramm(el, inds, opt = {}) {
     };
   }
   const neu = () => ch.setOption(option(), { notMerge: true });
+  const aktualisiere = () => ch.setOption({ series: serien(), tooltip: { showContent: !S.werkzeug } });
   ch.on("datazoom", () => { const dz = ch.getOption().dataZoom[0]; S.von = dz.startValue; S.bis = dz.endValue; ch.setOption({ series: serien(), graphic: zeitText() }); opt.beiZoom && opt.beiZoom(S); });
-  ch.getZr().on("click", e => {
+  // Zeichenwerkzeuge: Position unter dem Mauszeiger in die Statuszeile, Klicks auswerten
+  const zr = ch.getZr();
+  zr.on("mousemove", e => {
+    if (!S.werkzeug || !opt.beiZeiger) return; const p = [e.offsetX, e.offsetY];
+    if (!ch.containPixel("grid", p)) { opt.beiZeiger(null); return; }
+    const [x, y] = ch.convertFromPixel({ gridIndex: 0 }, p);
+    opt.beiZeiger(S.werkzeug === "h" ? mitEinheit(y) : inds.every(i => i.monatlich) ? monatText(x) : tagText(x));
+  });
+  zr.on("globalout", () => opt.beiZeiger && opt.beiZeiger(null));
+  zr.on("click", e => {
     if (!S.werkzeug) return; const p = [e.offsetX, e.offsetY]; if (!ch.containPixel("grid", p)) return;
     const [x, y] = ch.convertFromPixel({ gridIndex: 0 }, p);
-    if (S.werkzeug === "h") { S.linien.push({ art: "h", y }); }
-    else if (!S.erster) S.erster = { x, y };
-    else { S.linien.push({ art: "t", x1: S.erster.x, y1: S.erster.y, x2: x, y2: y }); S.erster = null; }
-    ch.setOption({ series: serien() }); opt.beiWerkzeug && opt.beiWerkzeug(S);
+    if (S.werkzeug === "h") { S.linien.push(y); S.werkzeug = null; }
+    else if (S.trendStart == null) S.trendStart = x;
+    else {
+      const x1 = Math.min(S.trendStart, x), x2 = Math.max(S.trendStart, x);
+      const erg = inds.map((i, k) => { const pts = transformiere(i, S.modus, S.von, opt.zRef).filter(p => p[0] >= x1 && p[0] <= x2); return pts.length >= 3 ? Object.assign(regression(pts), { k, von: pts[0][0], bis: pts.at(-1)[0] }) : null; }).filter(Boolean);
+      S.trend = erg.length ? { x1, x2, erg } : null; S.trendFehler = !erg.length; S.trendStart = null; S.werkzeug = null;
+    }
+    aktualisiere(); opt.beiWerkzeug && opt.beiWerkzeug(S);
   });
   neu();
   const steuerung = {
-    S, ch,
-    zeitraum(j) { S.bis = ende; S.von = j === "ytd" ? Date.UTC(new Date(ende).getUTCFullYear(), 0, 1) : j ? Math.max(anfang, ende - j * 365.25 * T) : anfang; neu(); opt.beiZoom && opt.beiZoom(S); },
-    modus(m) { S.modus = m; S.linien = []; S.erster = null; neu(); },
-    ereignisse(b) { S.ereignisse = b; ch.setOption({ series: serien() }); },
-    schnitt(b) { S.schnitt = b; ch.setOption({ series: serien() }); },
-    werkzeug(w) { S.werkzeug = S.werkzeug === w ? null : w; S.erster = null; ch.setOption({ series: serien() }); return S.werkzeug; },
-    loeschen() { S.linien = []; S.erster = null; ch.setOption({ series: serien() }); },
+    S, ch, inds, dez, einheit, steigungDez,
+    zeitraum(j) { S.bis = ende; S.von = j === "ytd" ? Date.UTC(new Date(ende).getUTCFullYear(), 0, 1) : j ? Math.max(anfang, ende - j * JAHR) : anfang; neu(); opt.beiZoom && opt.beiZoom(S); },
+    modus(m) { S.modus = m; S.linien = []; S.trend = null; S.trendStart = null; neu(); },
+    markierung(b) { S.markierung = b; aktualisiere(); },
+    schnitt(b) { S.schnitt = b; aktualisiere(); },
+    werkzeug(w) { S.werkzeug = S.werkzeug === w ? null : w; S.trendStart = null; S.trendFehler = false; aktualisiere(); return S.werkzeug; },
+    loeschen() { S.linien = []; S.trend = null; S.trendStart = null; S.werkzeug = null; aktualisiere(); },
     bild() { return ch.getDataURL({ pixelRatio: 2, backgroundColor: "#fff" }); },
     weg() { ro.disconnect(); ch.dispose(); },
   };
@@ -584,12 +746,12 @@ function diagramm(el, inds, opt = {}) {
 }
 function aufraeumen() { while (AKTIVE.length) AKTIVE.pop().weg(); }
 
-function csvAus(inds) {
+function csvAus(inds, hinweis = "") {
   const zeilen = new Map();
   inds.forEach((i, k) => i.daten.forEach(([t, v]) => { if (!zeilen.has(t)) zeilen.set(t, []); zeilen.get(t)[k] = v; }));
   const kopf = "Datum;" + inds.map(i => `${i.name} (${i.einheit})`).join(";");
   const body = [...zeilen.keys()].sort((a, b) => a - b).map(t => new Date(t).toISOString().slice(0, 10) + ";" + inds.map((_, k) => zeilen.get(t)[k] == null ? "" : String(zeilen.get(t)[k]).replace(".", ",")).join(";"));
-  return "\ufeff" + [kopf, ...body, "", "Quelle: " + [...new Set(inds.map(i => i.quelle))].join(", ") + " · Darstellung: PLATOW"].join("\n");
+  return "\ufeff" + [kopf, ...body, "", "Quelle: " + [...new Set(inds.map(i => i.quelle))].join("; ") + " · Darstellung: PLATOW" + (hinweis ? " · " + hinweis : "")].join("\n");
 }
 /* Bausteine der Werkzeugleiste */
 const ZR = [["ytd", "YTD"], [1, "1J"], [3, "3J"], [5, "5J"], [10, "10J"], [0, "Max"]];
@@ -601,8 +763,100 @@ function bindeZeitraum(wurzel, holeSt) {
     holeSt().zeitraum(b.dataset.j === "ytd" ? "ytd" : +b.dataset.j);
   }));
 }
-const neuesterStand = () => { const t = Math.max(...mitDaten().map(i => i.daten.at(-1)[0])); return new Date(t).toLocaleDateString("de-DE", { timeZone: "UTC" }); };
-const lesehilfe = `<footer class="fuss"><b>Lesehilfe:</b> <span class="aend auf"><span class="p">▲</span>Grün</span> heißt gestiegen, <span class="aend ab"><span class="p">▼</span>Rot</span> heißt gesunken – die Farbe zeigt nur die Richtung, keine Bewertung. Veränderungen bei Prozentwerten (Zinsen, Inflation) in Prozentpunkten (Pp), bei Indizes in Prozent. Die Mini-Verläufe zeigen die letzten 24 Monate, gestrichelt der Durchschnitt dieser Zeit oder die Nulllinie; mit der Maus lassen sich einzelne Monate ablesen. Grau hinterlegt sind Krisenphasen. Quellen: Deutsche Bundesbank, Eurostat, ifo Institut. Keine Anlageberatung.</footer>`;
+const markLegende = id => `<div class="legende-mark" id="${id}"><span><span class="band"></span>Rezession im Euroraum (CEPR)</span><span><span class="strich"></span>Ereignis</span></div>`;
+const lesehilfe = `<footer class="fuss"><b>Lesehilfe:</b> <span class="aend auf"><span class="p">▲</span>Grün</span> heißt gestiegen, <span class="aend ab"><span class="p">▼</span>Rot</span> heißt gesunken – die Farbe zeigt nur die Richtung, keine Bewertung. Veränderungen bei Prozentwerten (Zinsen, Inflation) in Prozentpunkten (Pp), bei Umfrage-Indizes in Punkten, bei Mengen und Preisindizes in Prozent. Die Mini-Verläufe zeigen die letzten 24 Monatswerte, gestrichelt der Durchschnitt dieser Zeit oder die Nulllinie. Wie jede Zahl berechnet wird, steht bei jeder Grafik unter „Methodik &amp; Quelle“. Quellen: Deutsche Bundesbank, Statistisches Bundesamt, ifo Institut. Keine Anlageberatung.</footer>`;
+
+/* =========================================================================
+   Methodik-Fenster
+   ========================================================================= */
+function zeigeMethodik(titel, rubrik, inhalt, anker) {
+  $("m-titel-box").innerHTML = `<div class="rubrik">${esc(rubrik)}</div><h2 id="m-titel">${esc(titel)}</h2>`;
+  $("m-inhalt").innerHTML = inhalt;
+  const dlg = $("methodik");
+  if (!dlg.open) dlg.showModal();
+  dlg.scrollTop = 0;
+  if (anker) { const z = $(anker); if (z) dlg.scrollTop = z.offsetTop - 80; }
+}
+function bindeMethodikFenster() {
+  const dlg = $("methodik");
+  dlg.addEventListener("click", e => { if (e.target === dlg || e.target.closest("[data-zu]")) dlg.close(); });
+}
+const rezessionsText = () => `<p><b>Grau hinterlegt</b> sind Rezessionen im Euroraum nach der Datierung des CEPR-EABCN Euro Area Business Cycle Dating Committee, eines unabhängigen Gremiums von Ökonomen. Die Flächen reichen jeweils vom Quartal nach dem Konjunkturhöhepunkt bis zum Ende des Quartals mit dem Tiefpunkt:</p>
+  <ul>${KONFIG.rezessionen.map(r => `<li>${tagText(Date.parse(r.von))} bis ${tagText(Date.parse(r.bis))} (${esc(r.text)})</li>`).join("")}</ul>
+  <p>Wir verwenden die Datierung für den Euroraum, weil sie von diesem Gremium regelmäßig überprüft wird. Die deutsche Konjunktur kann davon abweichen. Für die Zeit nach 2020 hat das Komitee zuletzt keine weitere Rezession festgestellt.</p>
+  <p><b>Gestrichelte Linien</b> markieren Ereignisse, die die Redaktion ausgewählt hat:</p>
+  <table><tbody>${KONFIG.ereignisse.map(e => `<tr><td style="white-space:nowrap">${tagText(Date.parse(e.datum))}</td><td><b>${esc(e.name)}:</b> ${esc(e.anlass)}</td></tr>`).join("")}</tbody></table>`;
+
+function methodikIndikator(i) {
+  const z = kennzahlen(i), tage = i.tagesreihe;
+  const vjText = { niveau: "prozentuale Veränderung gegenüber dem Wert zwölf Monate zuvor", rate: "Differenz zum Wert zwölf Monate zuvor in Prozentpunkten", punkte: `Differenz zum Wert zwölf Monate zuvor in ${dativ(i.einheit)}` }[i.art];
+  const seitText = i.art === "niveau" ? "Jeder Wert wird durch den ersten Wert im gewählten Zeitraum geteilt und mit 100 multipliziert. 110 heißt also: 10 % über dem Startwert." : `Differenz jedes Werts zum ersten Wert im gewählten Zeitraum, in ${dativ(diffEinheit(i))}.`;
+  return `
+  <section><h3>Was gemessen wird</h3><p>${esc(i.definition || "")}</p></section>
+  <section><h3>Daten</h3><dl>
+    <dt>Quelle</dt><dd>${esc(i.quelle)}${i.link ? ` – <a href="${esc(i.link)}" target="_blank" rel="noopener">Originaldaten ansehen</a>` : ""}</dd>
+    <dt>Reihe</dt><dd>${esc(i.reihe || "")}</dd>
+    <dt>Einheit</dt><dd>${esc(i.einheitLang || i.einheit)}</dd>
+    <dt>Bereinigung</dt><dd>${esc(i.bereinigung || "")}</dd>
+    <dt>Erscheint</dt><dd>${esc(i.erscheint || "")}</dd>
+    <dt>Zeitraum hier</dt><dd>${datumText(i.daten[0][0], i.monatlich)} bis ${datumText(z.t, i.monatlich)} (${i.daten.length.toLocaleString("de-DE")} ${tage ? "Tageswerte" : "Monatswerte"})</dd>
+    <dt>Abruf</dt><dd>automatisch einmal täglich direkt bei der Quelle${abrufText() ? `, zuletzt am ${abrufText()}` : ""}</dd>
+  </dl></section>
+  <section id="m-kennzahlen"><h3>So berechnen wir die Kennzahlen</h3><dl>
+    <dt>Aktuell</dt><dd>zuletzt veröffentlichter Wert (${datumText(z.t, i.monatlich)})</dd>
+    <dt>ggü. Vormonat</dt><dd>${esc(diffErklaerung(i))} gegenüber dem Wert einen Kalendermonat zuvor${tage ? " (gleicher Kalendertag oder letzter Börsentag davor)" : ""}${i.art === "rate" ? ". Beispiel: 2,7 % nach 2,9 % ergibt −0,2 Pp." : ""}</dd>
+    <dt>ggü. Vorjahr</dt><dd>dasselbe gegenüber dem Wert zwölf Kalendermonate zuvor</dd>
+    <dt>Ø und Spanne</dt><dd>Durchschnitt, Tiefst- und Höchststand aller Monatswerte seit ${monatText(z.start)} (${z.nMonate} Monate)${tage ? "; bei Tageswerten sind das Monatsdurchschnitte, der laufende Monat zählt mit den bisher vorliegenden Tagen" : ""}</dd>
+    <dt>Einordnung</dt><dd>Anteil der früheren Monate seit ${monatText(z.start)}, deren Monatswert unter dem aktuellen Monatswert lag</dd>
+  </dl></section>
+  <section id="m-darstellung"><h3>Darstellungen in der Grafik</h3><dl>
+    <dt>Originalwerte</dt><dd>Werte so, wie die Quelle sie veröffentlicht.</dd>
+    <dt>Veränderung ggü. Vorjahr</dt><dd>${esc(vjText)}${tage ? " (gleicher Kalendertag oder letzter Börsentag davor)" : ""}.</dd>
+    <dt>Seit Zeitraumbeginn</dt><dd>${esc(seitText)} Der Startwert ändert sich, wenn Sie den Zeitraum verschieben.</dd>
+    <dt>Ø-Linie</dt><dd>Durchschnitt aller Monatswerte seit ${monatText(z.start)}.</dd>
+    <dt>Sparkline (Übersicht)</dt><dd>die letzten 24 Monatswerte; gestrichelt der Durchschnitt dieser 24 Monate oder, wenn die Werte die Null kreuzen, die Nulllinie.</dd>
+  </dl></section>
+  <section id="m-markierung"><h3>Rezessionen und Ereignisse</h3>${rezessionsText()}</section>
+  <section><h3>Hinweise</h3><ul>
+    <li>Statistische Daten werden von den Quellen teils nachträglich überarbeitet. Angezeigt wird immer der Datenstand des letzten Abrufs.</li>
+    <li>Berechnungen und Darstellung: PLATOW. Die Angaben dienen der Information und sind keine Anlageberatung.</li>
+  </ul></section>`;
+}
+function methodikVergleich(st) {
+  const zr = st && st.zRef;
+  return `
+  <section><h3>Grundlage</h3><p>Verglichen werden Monatswerte. Reihen mit Tageswerten (etwa die Rendite der Bundesanleihen) werden dafür zu Monatsdurchschnitten verdichtet; für den laufenden Monat ist das der Durchschnitt der bisher vorliegenden Tage. So vergleichen wir immer Gleiches mit Gleichem.</p>
+  <p>Zwei y-Achsen verwenden wir bewusst nicht: Je nachdem, wie man die beiden Skalen wählt, lassen sich damit beliebige scheinbare Zusammenhänge erzeugen. Stattdessen bieten wir Darstellungen an, die unterschiedliche Reihen auf eine gemeinsame Skala bringen.</p></section>
+  <section id="m-modi"><h3>Darstellungen</h3><dl>
+    <dt>Originalwerte</dt><dd>nur möglich, wenn alle Reihen dieselbe Einheit haben</dd>
+    <dt>Veränderung ggü. Vorjahr</dt><dd>je Monat die Veränderung gegenüber demselben Monat des Vorjahres: bei Mengen und Preisindizes in Prozent, bei Prozentwerten in Prozentpunkten, bei Umfrage-Indizes in Punkten. Nur möglich, wenn alle Reihen dieselbe Art von Veränderung haben.</dd>
+    <dt>Seit Zeitraumbeginn</dt><dd>Mengen und Preisindizes: erster Monat im gewählten Zeitraum = 100. Prozentwerte und Umfrage-Indizes: Differenz zum ersten Monat in Prozentpunkten bzw. Punkten, weil das Teilen durch einen Prozentwert oder Saldo keinen Sinn ergibt. Der Startmonat wandert mit, wenn Sie den Zeitraum verschieben.</dd>
+    <dt>Standardisiert (z-Wert)</dt><dd>zeigt, wie ungewöhnlich ein Wert im Vergleich zur eigenen Geschichte der Reihe ist:
+      <div class="formel">z = (Monatswert − Mittelwert) ÷ Standardabweichung</div>
+      Mittelwert und Standardabweichung berechnen wir für jede Reihe getrennt, und zwar über den <b>gemeinsamen Zeitraum aller gewählten Reihen</b>${zr ? ` (derzeit ${monatText(zr.von)} bis ${monatText(zr.bis)}, ${zr.n} Monatswerte je Reihe)` : ""}. So beruhen alle Reihen auf derselben Vergleichsbasis. Die Standardabweichung ist die Stichproben-Standardabweichung (geteilt durch n − 1).<br>
+      <b>Lesart:</b> 0 entspricht dem Durchschnitt dieses Zeitraums, +1 liegt eine Standardabweichung darüber, −2 zwei Standardabweichungen darunter. Die Einheit „σ“ steht für Standardabweichungen.<br>
+      <b>Grenzen:</b> Das Ergebnis hängt vom Vergleichszeitraum ab. Bei Reihen mit starkem Trend oder Strukturbrüchen (etwa Zinsen vor und nach 2022) beschreiben Mittelwert und Standardabweichung das typische Niveau nur grob. Wir leiten aus z-Werten keine Wahrscheinlichkeiten ab, weil Wirtschaftsdaten meist nicht normalverteilt sind. Und wenn zwei Reihen gleichzeitig steigen, ist das noch kein Beleg für einen Zusammenhang.</dd>
+  </dl></section>
+  <section id="m-werkzeuge"><h3>Zeichenwerkzeuge</h3><dl>
+    <dt>Waagerechte Linie</dt><dd>Hilfslinie auf der angeklickten Höhe, ohne Berechnung.</dd>
+    <dt>Trend berechnen</dt><dd>Sie wählen mit zwei Klicks Anfang und Ende eines Zeitraums. Für jede angezeigte Reihe legen wir durch alle Monatswerte dieses Zeitraums eine Gerade nach der Methode der kleinsten Quadrate (lineare Regression) und rechnen ihre Steigung auf ein Jahr um. Die Steigung steht in der Einheit der aktuellen Darstellung, zum Beispiel „+0,35 Pp/Jahr“ bei Zinsen oder „−1,2 Punkte/Jahr“ beim ifo-Index. Der Trend beschreibt den Verlauf in der Vergangenheit, ist keine Prognose und hängt stark von der Wahl des Zeitraums ab.</dd>
+  </dl></section>
+  <section><h3>Rezessionen und Ereignisse</h3>${rezessionsText()}</section>`;
+}
+function methodikKrisen() {
+  return `
+  <section><h3>Vorgehen</h3><p>Für jedes Ereignis legen wir die Verläufe so übereinander, dass der Monat des Ereignisses bei <b>Monat 0</b> liegt. Verglichen werden Monatswerte, Tagesreihen als Monatsdurchschnitte.</p>
+  <p><b>Basis ist der letzte Monat vor dem Ereignis (Monat −1).</b> Er ist der letzte Monat, der noch nicht vom Ereignis beeinflusst sein kann; im Ereignismonat selbst können schon erste Auswirkungen stecken, etwa wenn das Ereignis in der Monatsmitte lag.</p>
+  <div class="formel">Mengen und Preisindizes: Wert ÷ Wert in Monat −1 × 100<br>Prozentwerte und Umfrage-Indizes: Wert − Wert in Monat −1</div>
+  <p>Beim ifo-Index heißt −8 also: acht Punkte unter dem Stand des Vormonats des Ereignisses. Bei Zinsen und Inflation steht die Differenz in Prozentpunkten.</p></section>
+  <section><h3>Die Ereignisse</h3><table><tbody>${KONFIG.ereignisse.map(e => `<tr><td style="white-space:nowrap">${tagText(Date.parse(e.datum))}</td><td><b>${esc(e.name)}:</b> ${esc(e.anlass)}. Monat 0: ${monatText(Date.parse(e.datum))}</td></tr>`).join("")}</tbody></table>
+  <p>Die Auswahl und die Datierung der Ereignisse sind redaktionelle Entscheidungen. Für jedes Ereignis steht ein klar datierbarer Auslöser.</p></section>
+  <section><h3>Grenzen</h3><ul>
+    <li>Krisen unterscheiden sich in Ursache, Ausgangslage und politischer Reaktion. Der Vergleich zeigt, wie sich ein Indikator entwickelt hat, nicht warum.</li>
+    <li>Ein Verlauf, der einem früheren ähnelt, ist keine Prognose.</li>
+    <li>Bei jüngeren Ereignissen ist die Kurve kürzer, weil noch nicht so viele Monate vorliegen.</li>
+  </ul></section>`;
+}
 
 /* =========================================================================
    Ansicht 1: Übersicht
@@ -623,18 +877,20 @@ function reiheHtml(i) {
     ${sparkline(i)}
   </div>`;
 }
+const kommentarHtml = b => `<div class="einschaetzung"><b>Einschätzung der Redaktion</b><p>${esc(b.kommentar)}</p>${b.kommentarAutor || b.kommentarDatum ? `<span class="kommentar-meta">${esc([b.kommentarAutor, b.kommentarDatum].filter(Boolean).join(", "))}</span>` : ""}</div>`;
 function zeigeUebersicht() {
-  document.title = `${KONFIG.titel} | PLATOW`;
+  document.title = KONFIG.titel;
+  const link = KONFIG.artikelLink ? ` Und hier finden Sie die <a href="${esc(KONFIG.artikelLink)}" target="_top">${esc(KONFIG.artikelText)}</a>.` : "";
   $("app").innerHTML = `
     <header class="kopf">
       <div class="rubrik">Konjunktur</div>
-      <h1>${esc(KONFIG.titel)}: die Lage auf einen Blick</h1>
-      <p class="lead">${esc(KONFIG.fazit)}</p>
-      <div class="meta"><span>${esc(KONFIG.autor)}</span><span>Datenstand ${neuesterStand()}</span><span class="live">täglich aktualisiert</span></div>
+      <h1>${esc(KONFIG.titel)}</h1>
+      <p class="intro">${esc(KONFIG.einleitung)}${link}</p>
+      <div class="meta"><span>${esc(KONFIG.autor)}</span>${standHtml()}<span class="live">automatisch täglich</span></div>
     </header>
     <section class="buehne">
       <div class="abschnitt">
-        <div><h2>Die vier Bereiche</h2><p>Je drei Leitindikatoren mit Veränderung und Verlauf der letzten 24 Monate.</p></div>
+        <div><h2>Die vier Bereiche</h2><p>Je drei Leitindikatoren mit Veränderung, Verlauf der letzten 24 Monate und Einschätzung der Redaktion.</p></div>
         <div class="legende" aria-hidden="true"><span class="aend auf"><span class="p">▲</span>gestiegen</span><span class="aend ab"><span class="p">▼</span>gesunken</span></div>
       </div>
       <div class="karten">${KONFIG.bloecke.map(b => `
@@ -642,14 +898,14 @@ function zeigeUebersicht() {
           <div class="rubrik">${esc(b.name)}</div>
           <h3><a ${ziel(b.slug)}>${esc(b.frage)}</a></h3>
           <div class="reihen">${b.indikatoren.map(reiheHtml).join("")}</div>
-          <div class="einschaetzung"><b>Einschätzung der Redaktion</b><p>${esc(b.kommentar)}</p></div>
+          ${kommentarHtml(b)}
           <a class="knopf-mehr" ${ziel(b.slug)}>Im Detail ansehen <span aria-hidden="true">→</span></a>
         </article>`).join("")}
       </div>
       <div class="abschnitt" style="margin-top:32px"><div><h2>Werkzeuge</h2><p>Eigene Vergleiche anstellen – auch über Einheiten hinweg.</p></div></div>
       <div class="werkzeuge">
         <a class="werkzeug" ${ziel("vergleich")}>${BILD_VERGLEICH}<div><h3>Indikatoren vergleichen</h3><p>Bis zu vier Reihen übereinanderlegen, auf einen gemeinsamen Startwert setzen oder standardisieren.</p><span class="los">Zum Vergleich →</span></div></a>
-        <a class="werkzeug" ${ziel("krisen")}>${BILD_KRISEN}<div><h3>Krisen vergleichen</h3><p>Wie entwickelte sich ein Indikator nach der Finanzkrise, Corona oder der Energiekrise – und wie heute?</p><span class="los">Zum Krisenvergleich →</span></div></a>
+        <a class="werkzeug" ${ziel("krisen")}>${BILD_KRISEN}<div><h3>Krisen vergleichen</h3><p>Wie entwickelte sich ein Indikator nach der Finanzkrise, Corona, der Energiekrise oder dem Iran-Krieg?</p><span class="los">Zum Krisenvergleich →</span></div></a>
       </div>
     </section>
     ${lesehilfe}`;
@@ -657,20 +913,20 @@ function zeigeUebersicht() {
 }
 
 /* =========================================================================
-   Ansicht 2: Unterseite eines Blocks
+   Ansicht 2: Unterseite eines Bereichs
    ========================================================================= */
 const bereichsNavi = aktiv => `<nav class="pillen" aria-label="Bereiche">${KONFIG.bloecke.map(b => `<a ${ziel(b.slug)} class="${b.slug === aktiv ? "an" : ""}" ${b.slug === aktiv ? 'aria-current="page"' : ""}>${esc(b.name)}</a>`).join("")}<a ${ziel("vergleich")} class="${aktiv === "vergleich" || aktiv === "krisen" ? "an" : ""}">Vergleichen</a></nav>`;
 
 function zeigeBlock(bi) {
   const b = KONFIG.bloecke[bi], naechster = KONFIG.bloecke[(bi + 1) % KONFIG.bloecke.length];
-  document.title = `${b.name} | ${KONFIG.titel} | PLATOW`;
+  document.title = `${b.name} | ${KONFIG.titel}`;
   $("app").innerHTML = `
-    <nav class="brotkrume"><a ${ziel("")}>Konjunkturdashboard</a><span>›</span>${esc(b.name)}</nav>
+    <nav class="brotkrume"><a ${ziel("")}>${esc(KONFIG.kurztitel)}</a><span>›</span>${esc(b.name)}</nav>
     <header class="kopf" style="padding-top:14px">
-      <div class="rubrik">Konjunktur · ${esc(b.name)}</div>
+      <div class="rubrik">${esc(KONFIG.kurztitel)} · ${esc(b.name)}</div>
       <h1>${esc(b.frage)}</h1>
       <p class="lead">${esc(b.kommentar)}</p>
-      <div class="meta"><span>${esc(KONFIG.autor)}</span><span>Datenstand ${neuesterStand()}</span></div>
+      <div class="meta"><span>${esc(b.kommentarAutor || KONFIG.autor)}</span>${b.kommentarDatum ? `<span>${esc(b.kommentarDatum)}</span>` : ""}${standHtml()}</div>
     </header>
     ${bereichsNavi(b.slug)}
     ${b.indikatoren.map((i, k) => i.daten ? indikatorHtml(i, k) : `
@@ -684,16 +940,16 @@ function indikatorHtml(i, k) {
   const z = kennzahlen(i), d = i.dez ?? 1;
   const kz = (t, w, s) => `<div class="kachel"><div class="t">${t}</div><div class="w">${w}</div><div class="s">${s}</div></div>`;
   return `<section class="gkarte" id="ind-${k}">
-    <div class="rubrik">${esc(i.quelle)}</div>
+    <div class="rubrik">${esc(i.quelle.split(",")[0])}</div>
     <h2>${esc(i.name)}</h2>
-    <p class="info">${esc(i.info || "")}</p>
+    <p class="info">${esc(i.untertitel || "")}</p>
     <div class="kacheln">
       ${kz("Aktuell", `${zahl(z.v, d)} ${esc(i.einheit)}`, `Stand ${datumText(z.t, i.monatlich)}`)}
-      ${kz("ggü. Vormonat", aend(i, z.vm), i.art === "rate" ? "in Prozentpunkten" : "prozentuale Veränderung")}
-      ${kz("ggü. Vorjahr", aend(i, z.vj), i.art === "rate" ? "in Prozentpunkten" : "prozentuale Veränderung")}
-      ${kz(`Ø seit ${z.seit}`, `${zahl(z.mittel, d)} ${esc(i.einheit)}`, "langjähriger Durchschnitt")}
-      ${kz(`Spanne seit ${z.seit}`, `${zahl(z.min[1], d)} bis ${zahl(z.max[1], d)}`, `Tief ${datumText(z.min[0], true)}, Hoch ${datumText(z.max[0], true)}`)}
-      ${kz("Einordnung", `${z.anteil} %`, `der Monate seit ${z.seit} lagen niedriger`)}
+      ${kz("ggü. Vormonat", aend(i, z.vm), esc(diffErklaerung(i)))}
+      ${kz("ggü. Vorjahr", aend(i, z.vj), esc(diffErklaerung(i)))}
+      ${kz(`Ø seit ${monatText(z.start)}`, `${zahl(z.mittel, d)} ${esc(i.einheit)}`, i.tagesreihe ? "Durchschnitt der Monatsdurchschnitte" : "Durchschnitt aller Monatswerte")}
+      ${kz(`Spanne seit ${monatText(z.start)}`, `${zahl(z.min[1], d)} bis ${zahl(z.max[1], d)}`, `Tief ${monatText(z.min[0])}, Hoch ${monatText(z.max[0])}${i.tagesreihe ? " (Monatsdurchschnitte)" : ""}`)}
+      ${kz("Einordnung", z.anteil == null ? "–" : `${z.anteil} %`, `der früheren Monate lagen niedriger als der aktuelle Monatswert`)}
     </div>
     <div class="g-reiter" role="tablist">
       <button role="tab" aria-selected="true" data-ansicht="grafik">${ICON.grafik}Grafik</button>
@@ -701,11 +957,13 @@ function indikatorHtml(i, k) {
     </div>
     <div class="leiste">${segment(5)}
       <select class="auswahl" data-modus aria-label="Darstellung">${["orig", "vj", "seit"].map(m => `<option value="${m}">${modusName(m, [i])}</option>`).join("")}</select>
-      <div class="rechts">${schalter("data-ereignisse", "Krisen markieren")}${schalter("data-schnitt", "Durchschnitt")}</div>
+      <button class="info-rund" type="button" data-methodik="m-darstellung" aria-label="Was bedeuten die Darstellungen?" title="Was bedeuten die Darstellungen?">${ICON.info}</button>
+      <div class="rechts">${schalter("data-markierung", "Rezessionen &amp; Ereignisse")}${schalter("data-schnitt", "Ø-Linie")}</div>
     </div>
     <div class="grafik" id="g-${k}" role="img" aria-label="Verlauf ${esc(i.name)}"></div>
+    ${markLegende("lg-" + k)}
     <div class="tabelle" id="t-${k}" hidden></div>
-    <div class="g-fuss"><span><b>Quelle:</b> ${esc(i.quelle)} · erscheint ${esc(i.erscheint || "")}</span>
+    <div class="g-fuss"><span class="quelle-zeile"><span><b>Quelle:</b> ${esc(i.quelle)}</span><button class="info-knopf" type="button" data-methodik>${ICON.info}Methodik &amp; Quelle</button></span>
       <span class="aktionen"><button data-png>${ICON.laden}<span>Bild</span></button><button data-csv>${ICON.laden}<span>Daten (CSV)</span></button><button data-link>${ICON.link}<span>Link kopieren</span></button></span></div>
   </section>`;
 }
@@ -714,26 +972,27 @@ function tabelleHtml(i, S) {
   for (let k = reihe.length - 1; k >= 0; k--) {
     const [t, v] = reihe[k]; if (t > S.bis) continue; if (t < S.von - 31 * T) break;
     const vm = reihe[k - 1] ? diff(i, v, reihe[k - 1][1]) : null, vj = reihe[k - 12] ? diff(i, v, reihe[k - 12][1]) : null;
-    zeilen.push(`<tr><td>${datumText(t, true)}</td><td><b>${zahl(v, d)}</b> ${esc(i.einheit)}</td><td>${aend(i, vm)}</td><td>${aend(i, vj)}</td></tr>`);
+    zeilen.push(`<tr><td>${monatsLabel(i, t)}</td><td><b>${zahl(v, d)}</b> ${esc(i.einheit)}</td><td>${aend(i, vm)}</td><td>${aend(i, vj)}</td></tr>`);
   }
   return `<table class="werte"><thead><tr><th>Monat</th><th>${i.monatlich ? "Wert" : "Monatsdurchschnitt"}</th><th>ggü. Vormonat</th><th>ggü. Vorjahr</th></tr></thead><tbody>${zeilen.join("")}</tbody></table>`;
 }
 function bindeIndikator(i, k) {
-  const w = $("ind-" + k), tab = $("t-" + k), gr = $("g-" + k);
+  const w = $("ind-" + k), tab = $("t-" + k), gr = $("g-" + k), lg = $("lg-" + k);
   const fuelle = S => { if (!tab.hidden) tab.innerHTML = tabelleHtml(i, S); };
   const st = diagramm(gr, [i], { beiZoom: fuelle });
   bindeZeitraum(w, () => st);
   w.querySelectorAll(".g-reiter button").forEach(b => b.addEventListener("click", () => {
     const tabelle = b.dataset.ansicht === "tabelle";
     w.querySelectorAll(".g-reiter button").forEach(x => x.setAttribute("aria-selected", x === b));
-    tab.hidden = !tabelle; gr.style.display = tabelle ? "none" : "";
+    tab.hidden = !tabelle; gr.style.display = tabelle ? "none" : ""; lg.hidden = tabelle || !st.S.markierung;
     w.querySelector("[data-modus]").disabled = tabelle;
     w.querySelectorAll(".rechts input").forEach(x => x.disabled = tabelle);
     if (tabelle) fuelle(st.S); else st.ch.resize();
   }));
   w.querySelector("[data-modus]").addEventListener("change", e => st.modus(e.target.value));
-  w.querySelector("[data-ereignisse]").addEventListener("change", e => st.ereignisse(e.target.checked));
+  w.querySelector("[data-markierung]").addEventListener("change", e => { st.markierung(e.target.checked); lg.hidden = !e.target.checked; });
   w.querySelector("[data-schnitt]").addEventListener("change", e => st.schnitt(e.target.checked));
+  w.querySelectorAll("[data-methodik]").forEach(b => b.addEventListener("click", () => zeigeMethodik(i.name, "Methodik & Quelle", methodikIndikator(i), b.dataset.methodik)));
   w.querySelector("[data-png]").addEventListener("click", () => speichere(`${i.name}.png`, st.bild()));
   w.querySelector("[data-csv]").addEventListener("click", () => speichere(`${i.name}.csv`, csvAus([i]), "text/csv;charset=utf-8"));
   w.querySelector("[data-link]").addEventListener("click", e => kopiere(teilAdresse(KONFIG.bloecke[i.block].slug), e.currentTarget));
@@ -744,13 +1003,13 @@ function bindeIndikator(i, k) {
    ========================================================================= */
 function zeigeVergleich(reiter) {
   const krisen = reiter === "krisen";
-  document.title = `${krisen ? "Krisen vergleichen" : "Indikatoren vergleichen"} | ${KONFIG.titel} | PLATOW`;
+  document.title = `${krisen ? "Krisen vergleichen" : "Indikatoren vergleichen"} | ${KONFIG.titel}`;
   $("app").innerHTML = `
-    <nav class="brotkrume"><a ${ziel("")}>Konjunkturdashboard</a><span>›</span>Vergleichen</nav>
+    <nav class="brotkrume"><a ${ziel("")}>${esc(KONFIG.kurztitel)}</a><span>›</span>Vergleichen</nav>
     <header class="kopf" style="padding-top:14px">
-      <div class="rubrik">Konjunktur · Werkzeug</div>
+      <div class="rubrik">${esc(KONFIG.kurztitel)} · Werkzeug</div>
       <h1>${krisen ? "Krisen vergleichen" : "Indikatoren vergleichen"}</h1>
-      <p class="lead">${krisen ? "Wie hat sich ein Indikator in früheren Krisen entwickelt? Alle Verläufe starten am Krisenbeginn bei 100 beziehungsweise bei null." : "Legen Sie bis zu vier Reihen übereinander. Damit unterschiedliche Größen vergleichbar werden, lassen sie sich auf einen gemeinsamen Startwert setzen oder standardisieren."}</p>
+      <p class="lead">${krisen ? "Wie hat sich ein Indikator nach früheren Schocks entwickelt? Alle Verläufe starten im Monat vor dem Ereignis bei derselben Basis." : "Legen Sie bis zu vier Reihen übereinander. Damit unterschiedliche Größen vergleichbar werden, lassen sie sich auf einen gemeinsamen Startwert setzen oder standardisieren."}</p>
     </header>
     <nav class="pillen" aria-label="Werkzeug"><a ${ziel("vergleich")} class="${krisen ? "" : "an"}">Reihen vergleichen</a><a ${ziel("krisen")} class="${krisen ? "an" : ""}">Krisen vergleichen</a></nav>
     <div id="werkbank"></div>
@@ -767,32 +1026,48 @@ function reihenvergleich() {
     <section class="gkarte"><div class="v-raster">
       <div>
         <div class="leiste">${segment(5)}<select class="auswahl" id="vModus" aria-label="Darstellung"></select>
-          <div class="rechts">${schalter('id="vEr"', "Krisen markieren")}</div></div>
+          <button class="info-rund" type="button" id="vInfoModus" aria-label="Was bedeuten die Darstellungen?" title="Was bedeuten die Darstellungen?">${ICON.info}</button>
+          <div class="rechts">${schalter('id="vMark"', "Rezessionen &amp; Ereignisse")}</div></div>
         <div class="zeichnen"><span class="z-label">Zeichnen:</span>
-          <button id="tH" aria-pressed="false">${ICON.waagerecht}Waagerechte Linie</button><button id="tT" aria-pressed="false">${ICON.trend}Trendlinie</button><button id="tL">Löschen</button></div>
-        <div class="tipp" id="tipp" role="status"></div>
-        <p class="hinweis" id="vHinweis"></p>
+          <button id="tH" aria-pressed="false">${ICON.waagerecht}Waagerechte Linie</button><button id="tT" aria-pressed="false">${ICON.trend}Trend berechnen</button><button id="tL">Löschen</button></div>
+        <div class="status" id="status" role="status"></div>
         <div class="grafik gross" id="vGrafik"></div>
-        <div class="g-fuss"><span id="vFuss"></span>
+        ${markLegende("vLg")}
+        <div class="ergebnis" id="vErg"></div>
+        <div class="g-fuss"><span class="quelle-zeile"><span id="vFuss"></span><button class="info-knopf" type="button" id="vInfo">${ICON.info}Methodik</button></span>
           <span class="aktionen"><button id="vPng">${ICON.laden}<span>Bild</span></button><button id="vCsv">${ICON.laden}<span>Daten (CSV)</span></button></span></div>
       </div>
       <aside class="v-auswahl"><div class="va-kopf">Reihen<span>bis zu vier auswählen</span></div><ul id="vListe"></ul></aside>
     </div></section>`;
-  let st = null, modus = null;
-  const gewaehlt = () => AUSWAHL.map(id => verf.find(i => i.id === id)).filter(Boolean);
-  const tipp = () => {
-    const el = $("tipp");
-    $("tH").setAttribute("aria-pressed", !!st && st.S.werkzeug === "h"); $("tT").setAttribute("aria-pressed", !!st && st.S.werkzeug === "t");
-    if (!st || !st.S.werkzeug) { el.className = "tipp"; el.innerHTML = ""; return; }
-    el.className = "tipp zeigen";
-    el.innerHTML = st.S.werkzeug === "h" ? `<span class="nr">1</span><span><b>Waagerechte Linie:</b> Klicken Sie in der Grafik auf die Höhe, an der die Linie liegen soll. Mehrere Linien sind möglich.</span>`
-      : st.S.erster ? `<span class="nr">2</span><span><b>Trendlinie, Schritt 2 von 2:</b> Klicken Sie jetzt auf den Endpunkt. Der Startpunkt ist schwarz markiert.</span>`
-      : `<span class="nr">1</span><span><b>Trendlinie, Schritt 1 von 2:</b> Klicken Sie in der Grafik auf den Startpunkt der Linie.</span>`;
+  let st = null, modus = null, zeiger = null;
+  const gewaehlt = () => AUSWAHL.map(id => verf.find(i => i.id === id)).filter(Boolean).map(alsMonate);
+  const status = () => {
+    const el = $("status"), S = st && st.S;
+    $("tH").setAttribute("aria-pressed", !!S && S.werkzeug === "h"); $("tT").setAttribute("aria-pressed", !!S && S.werkzeug === "t");
+    const zw = `<span class="zeiger-wert">${zeiger ? "Zeiger: " + esc(zeiger) : "&nbsp;"}</span>`;
+    if (!S || !S.werkzeug) {
+      el.className = "status";
+      el.innerHTML = S && S.trendFehler ? "Zu wenige Monatswerte im gewählten Zeitraum (mindestens drei nötig). Bitte einen längeren Zeitraum wählen."
+        : "Über die Grafik fahren, um Werte abzulesen. Den Zeitraum ändern Sie mit dem Regler unter der Grafik.";
+      return;
+    }
+    el.className = "status aktiv";
+    el.innerHTML = S.werkzeug === "h" ? `<span class="nr">1</span><span class="txt"><b>Waagerechte Linie:</b> auf die gewünschte Höhe klicken.${zw}</span>`
+      : S.trendStart != null ? `<span class="nr">2</span><span class="txt"><b>Schritt 2 von 2:</b> das <b>Ende</b> des Zeitraums anklicken. Anfang: ${monatText(S.trendStart)} (gestrichelt).${zw}</span>`
+      : `<span class="nr">1</span><span class="txt"><b>Trend, Schritt 1 von 2:</b> den <b>Anfang</b> des Zeitraums anklicken (die Höhe spielt keine Rolle).${zw}</span>`;
+  };
+  const ergebnis = () => {
+    const S = st.S, inds = st.inds;
+    if (!S.trend) { $("vErg").innerHTML = ""; return; }
+    $("vErg").innerHTML = `<b class="t">Trend ${monatText(S.trend.x1)} bis ${monatText(S.trend.x2)} · lineare Regression</b>` + S.trend.erg.map(r =>
+      `<div class="zeile"><i style="background:${FARBEN[r.k]}"></i><span><b>${esc(kurzName(inds[r.k]))}:</b> ${vz(r.b * JAHR, st.steigungDez())} ${steigungsEinheit(S.modus, inds[r.k], false)} pro Jahr <span style="color:#5f666d">(${r.n} Monatswerte${S.modus !== "orig" ? ", Darstellung „" + esc(MODI[S.modus]) + "“" : ""})</span></span></div>`).join("");
   };
   const fuss = () => {
-    const q = [...new Set(gewaehlt().map(i => i.quelle))].join(", ");
-    const erkl = { orig: "", vj: "Veränderung gegenüber dem Vorjahr. ", seit: "Alle Reihen starten am Anfang des gewählten Zeitraums bei 100 (Zinsen und Raten: bei 0). ", z: "Standardisiert: 0 ist der langjährige Durchschnitt jeder Reihe, ±1 eine typische Abweichung. " }[modus];
-    $("vFuss").innerHTML = `${esc(erkl)}<b>Quellen:</b> ${esc(q)}`;
+    const inds = gewaehlt(), q = [...new Set(inds.map(i => i.quelle))].join("; ");
+    const erkl = { orig: "", vj: "Veränderung gegenüber dem Vorjahresmonat. ", seit: "Differenz bzw. Index zum ersten Monat im gewählten Zeitraum. ",
+      z: `Standardisiert: 0 = Durchschnitt, ±1 = eine Standardabweichung (Basis: ${monatText(st.zRef.von)} bis ${monatText(st.zRef.bis)}). ` }[modus];
+    const fehlt = ["orig", "seit", "vj"].filter(m => !moeglich(m, inds));
+    $("vFuss").innerHTML = `${esc(erkl)}${fehlt.length ? "Unterschiedliche Einheiten: nur vergleichbare Darstellungen wählbar. " : ""}Monatswerte${inds.some(i => i.tagesreihe) ? ", Tagesreihen als Monatsdurchschnitt" : ""}. <b>Quellen:</b> ${esc(q)}`;
   };
   const liste = () => {
     $("vListe").innerHTML = verf.map(i => { const k = AUSWAHL.indexOf(i.id), aus = k < 0 && AUSWAHL.length >= 4, z = kennzahlen(i);
@@ -805,25 +1080,28 @@ function reihenvergleich() {
     const opts = ["orig", "seit", "vj", "z"].filter(m => moeglich(m, inds));
     if (!opts.includes(modus)) modus = opts.includes("orig") ? "orig" : opts.includes("seit") ? "seit" : "z";
     $("vModus").innerHTML = opts.map(m => `<option value="${m}" ${m === modus ? "selected" : ""}>${modusName(m, inds)}</option>`).join("");
-    const fehlt = ["orig", "seit", "vj"].filter(m => !opts.includes(m));
-    $("vHinweis").textContent = fehlt.length ? "Die gewählten Reihen haben unterschiedliche Einheiten. Deshalb sind nur Darstellungen möglich, die sie vergleichbar machen. Zwei y-Achsen vermeiden wir bewusst, weil sie Zusammenhänge vortäuschen können." : "";
-    const zr = st ? [st.S.von, st.S.bis] : null, er = $("vEr").checked;
+    const zr = st ? [st.S.von, st.S.bis] : null, mark = $("vMark").checked;
     aufraeumen();
-    st = diagramm($("vGrafik"), inds, { modus, beiWerkzeug: tipp });
+    const zRef = zReferenz(inds);
+    st = diagramm($("vGrafik"), inds, { modus, zRef, beiWerkzeug: () => { zeiger = null; status(); ergebnis(); }, beiZeiger: z => { zeiger = z; status(); } });
+    st.zRef = zRef;
     if (zr) { st.S.von = zr[0]; st.S.bis = zr[1]; st.modus(modus); }
-    st.ereignisse(er);
-    tipp(); fuss();
+    st.markierung(mark);
+    status(); fuss(); ergebnis();
   };
   bindeZeitraum($("werkbank"), () => st);
   $("vListe").addEventListener("change", e => { const id = e.target.dataset.id; if (!id) return;
     const k = AUSWAHL.indexOf(id); if (k >= 0) { if (AUSWAHL.length > 1) AUSWAHL.splice(k, 1); } else if (AUSWAHL.length < 4) AUSWAHL.push(id); zeichne(); });
-  $("vModus").addEventListener("change", e => { modus = e.target.value; st.modus(modus); tipp(); fuss(); });
-  $("tH").addEventListener("click", () => { st.werkzeug("h"); tipp(); });
-  $("tT").addEventListener("click", () => { st.werkzeug("t"); tipp(); });
-  $("tL").addEventListener("click", () => { st.loeschen(); tipp(); });
-  $("vEr").addEventListener("change", e => st.ereignisse(e.target.checked));
+  $("vModus").addEventListener("change", e => { modus = e.target.value; st.modus(modus); status(); fuss(); ergebnis(); });
+  $("tH").addEventListener("click", () => { st.werkzeug("h"); zeiger = null; status(); });
+  $("tT").addEventListener("click", () => { st.werkzeug("t"); zeiger = null; status(); });
+  $("tL").addEventListener("click", () => { st.loeschen(); zeiger = null; status(); ergebnis(); });
+  $("vMark").addEventListener("change", e => { st.markierung(e.target.checked); $("vLg").hidden = !e.target.checked; });
+  const info = anker => zeigeMethodik("Indikatoren vergleichen", "Methodik", methodikVergleich(st), anker);
+  $("vInfo").addEventListener("click", () => info());
+  $("vInfoModus").addEventListener("click", () => info("m-modi"));
   $("vPng").addEventListener("click", () => speichere("Vergleich.png", st.bild()));
-  $("vCsv").addEventListener("click", () => speichere("Vergleich.csv", csvAus(gewaehlt()), "text/csv;charset=utf-8"));
+  $("vCsv").addEventListener("click", () => speichere("Vergleich.csv", csvAus(gewaehlt(), "Monatswerte, Tagesreihen als Monatsdurchschnitt"), "text/csv;charset=utf-8"));
   zeichne();
 }
 
@@ -833,12 +1111,13 @@ function krisenvergleich() {
     <section class="gkarte"><div class="v-raster">
       <div>
         <div class="leiste"><select class="auswahl" id="kInd" aria-label="Indikator">${verf.map(i => `<option value="${i.id}">${esc(i.name)}</option>`).join("")}</select>
-          <select class="auswahl" id="kFenster" aria-label="Zeitfenster"><option value="24">12 Monate vorher bis 24 Monate nachher</option><option value="36">12 Monate vorher bis 36 Monate nachher</option></select></div>
+          <select class="auswahl" id="kFenster" aria-label="Zeitfenster"><option value="24">12 Monate vorher bis 24 Monate nachher</option><option value="36">12 Monate vorher bis 36 Monate nachher</option></select>
+          <button class="info-rund" type="button" id="kInfo2" aria-label="Wie wird verglichen?" title="Wie wird verglichen?">${ICON.info}</button></div>
         <p class="hinweis" id="kHinweis"></p>
         <div class="grafik gross" id="kGrafik"></div>
-        <div class="g-fuss"><span id="kFuss"></span><span class="aktionen"><button id="kPng">${ICON.laden}<span>Bild</span></button></span></div>
+        <div class="g-fuss"><span class="quelle-zeile"><span id="kFuss"></span><button class="info-knopf" type="button" id="kInfo">${ICON.info}Methodik</button></span><span class="aktionen"><button id="kPng">${ICON.laden}<span>Bild</span></button></span></div>
       </div>
-      <aside class="v-auswahl"><div class="va-kopf">Krisen<span>Beginn jeweils Monat 0</span></div><ul id="kListe"></ul></aside>
+      <aside class="v-auswahl"><div class="va-kopf">Ereignisse<span>Monat 0 = Monat des Ereignisses</span></div><ul id="kListe"></ul></aside>
     </div></section>`;
   const aktiv = new Set(KONFIG.ereignisse.map(e => e.name));
   const el = $("kGrafik"), ch = echarts.init(el);
@@ -847,38 +1126,44 @@ function krisenvergleich() {
   AKTIVE.push({ weg() { ro.disconnect(); ch.dispose(); } });
   const zeichne = () => {
     const i = verf.find(x => x.id === $("kInd").value), nach = +$("kFenster").value, m = i.monate;
-    const rate = i.art === "rate", serien = [], fehlen = [];
+    const index = i.art === "niveau", e0 = diffEinheit(i), d = index ? 1 : diffDez(i), serien = [], fehlen = [];
+    const fmt = v => index ? zahl(v, 1) : vz(v, d);
     KONFIG.ereignisse.forEach((e, k) => {
-      const t0 = Date.parse(e.von), k0 = m.findIndex(p => p[0] >= t0);
-      if (k0 < 0 || m[k0][0] - t0 > 40 * T) { fehlen.push(e.name); return; }
+      const t0 = Date.parse(e.datum), d0 = new Date(t0), monat0 = Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth(), 1);
+      const k0 = m.findIndex(p => p[0] === monat0);
+      if (k0 < 1) { fehlen.push(e.name); return; }
       if (!aktiv.has(e.name)) return;
-      const basis = m[k0][1], pts = [], c = KRISENFARBEN[k % 4];
-      for (let n = -12; n <= nach; n++) { const p = m[k0 + n]; if (p) pts.push([n, rate ? p[1] - basis : p[1] / basis * 100, p[0], p[1]]); }
-      serien.push({ name: e.name, type: "line", data: pts, showSymbol: false, lineStyle: { width: 2.5, color: c }, itemStyle: { color: c }, emphasis: { disabled: true }, labelLayout: { moveOverlap: "shiftY" },
-        endLabel: { show: true, distance: 8, formatter: p => schmal ? `{v|${rate ? vz(p.value[1], 2) : zahl(p.value[1], 1)}}` : `{n|${e.name}} {v|${rate ? vz(p.value[1], 2) : zahl(p.value[1], 1)}}`,
+      const basis = m[k0 - 1][1], pts = [], c = KRISENFARBEN[k % KRISENFARBEN.length];
+      for (let n = -12; n <= nach; n++) { const p = m[k0 + n]; if (p) pts.push([n, index ? p[1] / basis * 100 : p[1] - basis, p[0], p[1]]); }
+      serien.push({ name: e.name, type: "line", data: pts, showSymbol: false, lineStyle: { width: 2.5, color: c }, itemStyle: { color: c }, emphasis: { focus: "none", scale: false, lineStyle: { width: 2.5 } }, symbol: "circle", symbolSize: 8, labelLayout: { moveOverlap: "shiftY" },
+        endLabel: { show: true, distance: 8, formatter: p => schmal ? `{v|${fmt(p.value[1])}}` : `{n|${e.name}} {v|${fmt(p.value[1])}}`,
           rich: { n: { color: c, fontWeight: 600, fontSize: 12.5, fontFamily: SCHRIFT }, v: { color: schmal ? c : "#000", fontWeight: 700, fontSize: 12.5, fontFamily: SCHRIFT } } } });
     });
     $("kListe").innerHTML = KONFIG.ereignisse.map((e, k) => { const weg = fehlen.includes(e.name);
-      return `<li><label class="${weg ? "aus" : ""}" style="--c:${KRISENFARBEN[k % 4]}"><input type="checkbox" data-e="${esc(e.name)}" ${aktiv.has(e.name) && !weg ? "checked" : ""} ${weg ? "disabled" : ""}><span class="kasten"></span>
-        <span class="n">${esc(e.name)}<small>${weg ? "Daten reichen nicht zurück" : "ab " + datumText(Date.parse(e.von), true)}</small></span></label></li>`; }).join("");
+      return `<li><label class="${weg ? "aus" : ""}" style="--c:${KRISENFARBEN[k % KRISENFARBEN.length]}"><input type="checkbox" data-e="${esc(e.name)}" ${aktiv.has(e.name) && !weg ? "checked" : ""} ${weg ? "disabled" : ""}><span class="kasten"></span>
+        <span class="n">${esc(e.name)}<small>${weg ? "Daten reichen nicht zurück" : `${tagText(Date.parse(e.datum))} · ${esc(e.anlass)}`}</small></span></label></li>`; }).join("");
     $("kHinweis").textContent = fehlen.length ? `Für ${fehlen.join(", ")} reichen die Daten dieses Indikators nicht zurück.` : "";
-    $("kFuss").innerHTML = (rate ? "Veränderung in Prozentpunkten seit Krisenbeginn (Monat 0). " : "Index: Wert zu Krisenbeginn (Monat 0) = 100. ") + `<b>Quelle:</b> ${esc(i.quelle)}`;
+    $("kFuss").innerHTML = (index ? "Index: Monat vor dem Ereignis (Monat −1) = 100. " : `Differenz zum Monat vor dem Ereignis (Monat −1) in ${esc(dativ(e0))}. `) + (i.tagesreihe ? "Monatsdurchschnitte. " : "") + `<b>Quelle:</b> ${esc(i.quelle)}`;
     ch.setOption({
-      animation: false, textStyle: { fontFamily: SCHRIFT }, grid: { left: 2, containLabel: true, right: schmal ? 54 : 124, top: schmal ? 46 : 20, bottom: 40 },
+      animation: false, textStyle: { fontFamily: SCHRIFT }, grid: { left: 2, containLabel: true, right: schmal ? 54 : 172, top: schmal ? 50 : 30, bottom: 40 },
       legend: { show: schmal, top: 0, left: 0, icon: "roundRect", itemWidth: 14, itemHeight: 4, textStyle: { fontSize: 12, fontFamily: SCHRIFT }, selectedMode: false },
       tooltip: { trigger: "axis", ...TIPP_STIL,
-        formatter: ps => `<div style="font-weight:700">Monat ${ps[0].value[0] > 0 ? "+" : ""}${ps[0].value[0]}</div>` + ps.map(p => `<div style="margin-top:4px">${p.marker}${esc(p.seriesName)}: <b>${rate ? vz(p.value[1], 2) + " Pp" : zahl(p.value[1], 1)}</b> <span style="color:#5f666d;font-size:12px">(${datumText(p.value[2], true)}: ${zahl(p.value[3], i.dez ?? 1)} ${esc(i.einheit)})</span></div>`).join("") },
-      xAxis: { type: "value", min: -12, max: nach, interval: 6, name: "Monate seit Krisenbeginn", nameLocation: "middle", nameGap: 26, nameTextStyle: { color: "#5f666d", fontSize: 12 },
+        formatter: ps => `<div style="font-weight:700">Monat ${ps[0].value[0] > 0 ? "+" : ""}${ps[0].value[0]}</div>` + ps.map(p => `<div style="margin-top:4px">${p.marker}${esc(p.seriesName)}: <b>${fmt(p.value[1])}${index ? "" : " " + esc(e0)}</b> <span style="color:#5f666d;font-size:12px">(${monatsLabel(i, p.value[2])}: ${zahl(p.value[3], i.dez ?? 1)} ${esc(i.einheit)})</span></div>`).join("") },
+      xAxis: { type: "value", min: -12, max: nach, interval: 6, name: "Monate relativ zum Ereignis", nameLocation: "middle", nameGap: 26, nameTextStyle: { color: "#5f666d", fontSize: 12 },
         axisLine: { lineStyle: { color: "#9aa3ab" } }, axisTick: { show: false }, axisLabel: { color: "#5f666d", formatter: v => v > 0 ? "+" + v : v }, splitLine: { show: false } },
       yAxis: { type: "value", scale: true, axisLine: { show: false }, axisTick: { show: false }, min: v => schoeneSkala(v.min, v.max).lo, max: v => schoeneSkala(v.min, v.max).hi,
-        axisLabel: { color: "#5f666d", formatter: v => zahl(v, Math.round(v) !== v ? 1 : 0) + (rate ? " Pp" : "") }, splitLine: { lineStyle: { color: "#e2e4e7", type: [4, 3] } } },
+        name: index ? "Index" : (["Pp", "%"].includes(e0) ? "" : e0), nameTextStyle: { color: "#5f666d", align: "left" },
+        axisLabel: { color: "#5f666d", formatter: v => zahl(v, Math.round(v) !== v ? 1 : 0) + (!index && e0 === "Pp" ? " Pp" : "") }, splitLine: { lineStyle: { color: "#e2e4e7", type: [4, 3] } } },
       series: serien.length ? [...serien, { type: "line", data: [], markLine: { symbol: "none", silent: true, data: [
-        { xAxis: 0, lineStyle: { color: "#000", type: "solid" }, label: { formatter: "Krisenbeginn", color: "#000", fontFamily: SCHRIFT, fontWeight: 600 } },
-        { yAxis: rate ? 0 : 100, lineStyle: { color: "#9aa3ab", type: "dashed" }, label: { show: false } }] } }] : [],
+        { xAxis: 0, lineStyle: { color: "#000", type: "solid" }, label: { formatter: "Ereignis", position: "insideEndTop", color: "#000", fontFamily: SCHRIFT, fontWeight: 600 } },
+        { xAxis: -1, lineStyle: { color: "#9aa3ab", type: "dashed" }, label: { formatter: "Basis", color: "#5f666d", fontFamily: SCHRIFT, position: "insideStartTop", fontSize: 11 } },
+        { yAxis: index ? 100 : 0, lineStyle: { color: "#9aa3ab", type: "dashed" }, label: { show: false } }] } }] : [],
     }, { notMerge: true });
   };
   $("kInd").addEventListener("change", zeichne); $("kFenster").addEventListener("change", zeichne);
   $("kListe").addEventListener("change", e => { const n = e.target.dataset.e; if (!n) return; e.target.checked ? aktiv.add(n) : aktiv.delete(n); zeichne(); });
+  const info = () => zeigeMethodik("Krisen vergleichen", "Methodik", methodikKrisen());
+  $("kInfo").addEventListener("click", info); $("kInfo2").addEventListener("click", info);
   $("kPng").addEventListener("click", () => speichere("Krisenvergleich.png", ch.getDataURL({ pixelRatio: 2, backgroundColor: "#fff" })));
   zeichne();
 }
@@ -887,9 +1172,10 @@ function krisenvergleich() {
    Navigation über den Teil der Adresse nach dem # (z. B. …/#stimmung)
    und Einbettung: Höhe an die WordPress-Seite melden
    ========================================================================= */
-function melde(nachricht) { if (eingebettet) parent.postMessage(Object.assign({ platowDashboard: true }, nachricht), "*"); }
+function melde(nachricht) { if (eingebettet) parent.postMessage(Object.assign({ platowKompass: true }, nachricht), "*"); }
 function route() {
   aufraeumen();
+  if ($("methodik").open) $("methodik").close();
   const h = location.hash.slice(1), bi = KONFIG.bloecke.findIndex(b => b.slug === h);
   if (bi >= 0) zeigeBlock(bi);
   else if (h === "vergleich" || h === "krisen") zeigeVergleich(h);
@@ -899,6 +1185,7 @@ function route() {
 }
 (async () => {
   if (eingebettet) document.documentElement.classList.add("eingebettet");
+  bindeMethodikFenster();
   if (!window.echarts) { $("app").innerHTML = '<p style="padding:40px 0">Die Diagramm-Bibliothek konnte nicht geladen werden.</p>'; return; }
   try { await Promise.all([document.fonts.load('400 16px "Open Sans"'), document.fonts.load('700 16px "Open Sans"')]); } catch (e) {}
   await lade();
