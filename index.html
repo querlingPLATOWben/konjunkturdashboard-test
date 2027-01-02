@@ -256,6 +256,17 @@ dialog.methodik::backdrop{background:rgba(20,24,28,.5)}
 .ergebnis .zeile{display:flex;align-items:baseline;gap:8px}
 .ergebnis i{display:inline-block;width:12px;height:3px;border-radius:2px;flex:none;transform:translateY(-3px)}
 .kommentar-meta{display:block;font-size:12px;color:var(--grau);margin-top:4px}
+.reihe-label{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--grau);margin-left:8px}
+.ind-weitere{font-size:13px;line-height:1.5;color:var(--anthrazit)}
+.ind-weitere .reihe-label{margin-left:0;margin-right:2px;color:#2f7fb8}
+.spark .verlauf2{fill:none;stroke:#2f7fb8;stroke-width:1.3;stroke-linejoin:round;opacity:.85}
+.kennzahl-tabelle{overflow-x:auto;margin:0 0 22px;border:1px solid var(--linie);border-radius:var(--radius)}
+.kennzahl-tabelle table.werte td{white-space:normal;vertical-align:top}
+.kennzahl-tabelle table.werte th{position:static}
+.kennzahl-tabelle small{color:var(--grau);font-size:12px}
+.kennzahl-tabelle .punkt{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:0}
+.tab-titel{font-size:14px;margin:14px 0 6px}
+.v-auswahl li.gruppe{border-top:0;font-size:11px;text-transform:uppercase;letter-spacing:.05em;font-weight:700;color:var(--orange);padding:12px 6px 4px}
 </style>
 </head>
 <body>
@@ -395,6 +406,18 @@ function leseCsv(text) {
   return text.trim().split(/\r?\n/).slice(1).map(z => { const t = z.split(","); return [Date.parse(t[0]), parseFloat(t[t.length - 1])]; })
     .filter(p => isFinite(p[0]) && isFinite(p[1])).sort((a, b) => a[0] - b[0]);
 }
+async function ladeReihe(i, frisch) {
+  const a = await fetch(i.datei + frisch); if (!a.ok) throw new Error(a.status);
+  i.daten = leseCsv(await a.text());
+  if (i.daten.length < 2) throw new Error("leer");
+  const abst = i.daten.slice(1).map((p, k) => p[0] - i.daten[k][0]).sort((a, b) => a - b);
+  const median = abst[abst.length >> 1];
+  i.monatlich = median > 20 * T;
+  i.frequenz = i.monatlich ? "monatlich" : median > 3.5 * T ? "wöchentlich" : "täglich";
+  i.tagesreihe = !i.monatlich;
+  i.letzterTag = i.daten.at(-1)[0];
+  i.monate = monatsreihe(i);
+}
 async function lade() {
   ALLE = KONFIG.bloecke.flatMap((b, bi) => b.indikatoren.map((i, k) => Object.assign(i, { block: bi, pos: k, id: `${b.slug}-${k}` })));
   let fehler = 0;
@@ -402,16 +425,13 @@ async function lade() {
   await Promise.all([
     ...ALLE.filter(i => i.datei).map(async i => {
       try {
-        const a = await fetch(i.datei + frisch); if (!a.ok) throw new Error(a.status);
-        i.daten = leseCsv(await a.text());
-        if (i.daten.length < 2) throw new Error("leer");
-        const abst = i.daten.slice(1).map((p, k) => p[0] - i.daten[k][0]).sort((a, b) => a - b);
-        const median = abst[abst.length >> 1];
-        i.monatlich = median > 20 * T;
-        i.frequenz = i.monatlich ? "monatlich" : median > 3.5 * T ? "wöchentlich" : "täglich";
-        i.tagesreihe = !i.monatlich;
-        i.letzterTag = i.daten.at(-1)[0];
-        i.monate = monatsreihe(i);
+        await ladeReihe(i, frisch);
+        // weitere Reihen desselben Indikators (z. B. Exporte nach China, EZB-Einlagesatz)
+        i.weitereReihen = [];
+        for (const [k, w] of (i.weitere || []).entries()) {
+          const r = Object.assign({}, i, { weitere: undefined, weitereReihen: undefined, reiheName: undefined, abstand: undefined }, w, { id: `${i.id}-w${k}`, haupt: i });
+          try { await ladeReihe(r, frisch); i.weitereReihen.push(r); } catch (e) { fehler++; }
+        }
       } catch (e) { i.daten = null; fehler++; }
     }),
     // Zeitpunkt des letzten automatischen Abrufs (schreibt abruf.py in UTC)
@@ -423,6 +443,10 @@ async function lade() {
   if (fehler) { $("fehler").style.display = "block"; $("fehler").textContent = "Einige Daten konnten nicht geladen werden. Die Seite muss über GitHub Pages oder einen Webserver aufgerufen werden; als lokal geöffnete Datei kann sie keine Daten nachladen."; }
 }
 const mitDaten = () => ALLE.filter(i => i.daten);
+// alle einzelnen Reihen für Vergleiche, auch die weiteren Reihen eines Indikators
+const alleReihen = () => mitDaten().flatMap(i => [i, ...(i.weitereReihen || [])]);
+const reiheName = i => i.haupt ? i.name : i.reiheName || i.name;
+const alleSerien = i => [i, ...(i.weitereReihen || [])];
 const abrufText = () => ABRUF ? ABRUF.toLocaleString("de-DE", { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) + " Uhr" : null;
 const neuesterWert = () => tagText(Math.max(...mitDaten().map(i => i.daten.at(-1)[0])));
 const standHtml = () => abrufText() ? `<span>Daten zuletzt abgerufen: ${abrufText()}</span>` : `<span>Neuester Wert vom ${neuesterWert()}</span>`;
@@ -443,15 +467,19 @@ const SPARK = {};
 function sparkline(i) {
   const m = i.monate.slice(-24); if (m.length < 2) return "";
   const w = m.map(p => p[1]), B = 124, H = 44;
-  const lo = Math.min(...w), hi = Math.max(...w), r = hi - lo || 1, mittel = mittelwert(w);
+  const zweite = i.weitereReihen && i.weitereReihen[0], z = zweite ? new Map(zweite.monate.map(p => [p[0], p[1]])) : null;
+  const w2 = z ? m.map(p => z.has(p[0]) ? z.get(p[0]) : null) : [];
+  const alle = w.concat(w2.filter(v => v != null));
+  const lo = Math.min(...alle), hi = Math.max(...alle), r = hi - lo || 1, mittel = mittelwert(w);
   const x = k => 3 + k / (w.length - 1) * (B - 8), y = v => H - 5 - (v - lo) / r * (H - 12);
   const ref = lo < 0 && hi > 0 ? 0 : mittel;
-  SPARK[i.id] = { m, x, y, i, B };
+  SPARK[i.id] = { m, x, y, i, B, zweite, w2 };
   const d = i.dez ?? 1;
   return `<div class="spark" data-spark="${i.id}">
     <svg viewBox="0 0 ${B} ${H}" width="${B}" height="${H}" role="img" aria-label="Verlauf der letzten 24 Monate${i.tagesreihe ? " (Monatsdurchschnitte)" : ""}: von ${zahl(w[0], d)} im ${monatText(m[0][0])} auf ${zahl(w.at(-1), d)} im ${monatText(m.at(-1)[0])}. Gestrichelt: ${ref === 0 ? "Nulllinie" : "Durchschnitt dieser 24 Monate"}">
       <line class="ref" x1="3" x2="${B - 5}" y1="${y(ref).toFixed(1)}" y2="${y(ref).toFixed(1)}"/>
       <line class="fuehrung" x1="0" x2="0" y1="0" y2="${H}"/>
+      ${z ? `<polyline class="verlauf2" points="${w2.map((v, k) => v == null ? "" : `${x(k).toFixed(1)},${y(v).toFixed(1)}`).filter(Boolean).join(" ")}"/>` : ""}
       <polyline class="verlauf" points="${w.map((v, k) => `${x(k).toFixed(1)},${y(v).toFixed(1)}`).join(" ")}"/>
       <circle class="ende" cx="${x(w.length - 1).toFixed(1)}" cy="${y(w.at(-1)).toFixed(1)}" r="3"/>
       <circle class="zeiger" r="3.5" cx="0" cy="0"/>
@@ -469,7 +497,9 @@ function bindeSparks(wurzel) {
       const k = Math.max(0, Math.min(d.m.length - 1, Math.round((vx - 3) / (d.B - 8) * (d.m.length - 1))));
       const [t, v] = d.m[k], px = d.x(k), py = d.y(v);
       zeiger.setAttribute("cx", px); zeiger.setAttribute("cy", py); fuehrung.setAttribute("x1", px); fuehrung.setAttribute("x2", px);
-      tipp.innerHTML = `<span class="g">${monatsLabel(d.i, t)}</span> <b>${zahl(v, d.i.dez ?? 1)} ${esc(d.i.einheit)}</b>`;
+      tipp.innerHTML = `<span class="g">${monatsLabel(d.i, t)}</span> ` + (d.zweite
+        ? `${esc(kurzName(d.i))} <b>${zahl(v, d.i.dez ?? 1)} ${esc(d.i.einheit)}</b> · ${esc(kurzName(d.zweite))} <b>${zahl(d.w2[k], d.zweite.dez ?? 1)} ${esc(d.zweite.einheit)}</b>`
+        : `<b>${zahl(v, d.i.dez ?? 1)} ${esc(d.i.einheit)}</b>`);
       el.classList.add("aktiv");
       const links = px / d.B * r.width, halb = tipp.offsetWidth / 2;
       tipp.style.left = Math.min(links, el.offsetWidth - halb + 4) + "px";
@@ -545,8 +575,11 @@ function diagramm(el, inds, opt = {}) {
   ro.observe(el);
   const ende = Math.max(...inds.map(i => i.daten.at(-1)[0])), anfang = Math.min(...inds.map(i => i.daten[0][0]));
   const S = { modus: opt.modus || "orig", von: Math.max(anfang, ende - 5 * JAHR), bis: ende, markierung: true, schnitt: inds.length === 1,
-    linien: [], trend: null, trendStart: null, werkzeug: null };
+    linien: [], trend: null, trendStart: null, werkzeug: null, glaetten: !!opt.glaetten };
   const multi = inds.length > 1, i0 = inds[0];
+  // Balken für Veränderungsraten von Monatsreihen und für Indikatoren, die als Balken angelegt sind
+  const balken = () => !!opt.balken || (S.modus === "vj" && !multi && inds.every(i => i.monatlich));
+  const kreuztNull = inds.some(i => { const w = i.daten.map(p => p[1]); return Math.min(...w) < 0 && Math.max(...w) > 0; });
   const dez = () => S.modus === "orig" ? i0.dez ?? 1 : S.modus === "z" || (S.modus === "seit" && i0.art === "niveau") ? 1 : diffDez(i0);
   const einheit = () => modusEinheit(S.modus, i0);
   const anhaengen = () => ["%", "Pp", "σ"].includes(einheit());
@@ -565,7 +598,7 @@ function diagramm(el, inds, opt = {}) {
           const m = mittelwert(i.monate.map(p => p[1]));
           ml.push({ yAxis: m, lineStyle: { color: "#8a9199", type: [4, 3], width: 1 }, label: { formatter: `Ø seit ${monatText(i.monate[0][0])}: ${zahl(m, i.dez ?? 1)}`, position: "insideStartTop", color: "#5f666d", fontSize: 12, fontFamily: SCHRIFT, backgroundColor: "rgba(255,255,255,.88)", padding: [1, 4], borderRadius: 2 } });
         }
-        if (S.modus !== "orig") ml.push({ yAxis: S.modus === "seit" && i.art === "niveau" ? 100 : 0, lineStyle: { color: "#373f47", type: "solid", width: 1 }, label: { show: false } });
+        if (S.modus !== "orig" || balken() || kreuztNull) ml.push({ yAxis: S.modus === "seit" && i.art === "niveau" ? 100 : 0, lineStyle: { color: "#373f47", type: "solid", width: 1 }, label: { show: false } });
         if (S.markierung) KONFIG.ereignisse.forEach(e => ml.push({ xAxis: Date.parse(e.datum), lineStyle: { color: "#5f666d", type: [4, 3], width: 1 },
           label: { formatter: e.kurz, position: "insideEndTop", color: "#5f666d", fontSize: 11, fontFamily: SCHRIFT } }));
         S.linien.forEach(y => ml.push({ yAxis: y, lineStyle: { color: "#000", type: "dashed", width: 1.5 }, label: { formatter: mitEinheit(y), position: "insideEndTop", color: "#000", fontWeight: 600, fontFamily: SCHRIFT } }));
@@ -576,13 +609,27 @@ function diagramm(el, inds, opt = {}) {
         ? { show: !!letzter, formatter: () => wert, backgroundColor: FARBEN[k], color: "#fff", fontWeight: "bold", fontFamily: SCHRIFT, fontSize: 12.5, padding: [3, 6], borderRadius: 3, distance: 8 }
         : { show: !!letzter, distance: 8, fontFamily: SCHRIFT, formatter: () => schmal ? `{v|${wert}}` : `{n|${kurzName(i)}} {v|${wert}}`,
             rich: { n: { color: FARBEN[k], fontWeight: 600, fontSize: 12.5, fontFamily: SCHRIFT }, v: { color: schmal ? FARBEN[k] : "#000", fontWeight: 700, fontSize: 12.5, fontFamily: SCHRIFT } } };
-      out.push({ id: "s" + k, name: kurzName(i), type: "line", data: daten, showSymbol: false, sampling: "lttb",
+      const flaechen = k === 0 && S.markierung ? { silent: true, itemStyle: { color: "rgba(55,63,71,.09)" }, data: KONFIG.rezessionen.map(r => [{ xAxis: Date.parse(r.von) }, { xAxis: Date.parse(r.bis) }]) } : { data: [] };
+      if (balken()) {
+        const beschriftung = p => ({ value: p, label: { show: true, position: p[1] >= 0 ? "top" : "bottom", formatter: () => fmtWert(p[1]), color: "#000", fontWeight: 700, fontSize: 12, fontFamily: SCHRIFT } });
+        out.push({ id: "s" + k, name: kurzName(i), type: "bar", barMaxWidth: 14, barGap: "15%", animation: false,
+          data: daten.map(p => !multi && letzter && p[0] === letzter[0] ? beschriftung(p) : p),
+          itemStyle: { color: multi ? FARBEN[k] : q => q.value[1] >= 0 ? "rgba(26,127,55,.82)" : "rgba(198,40,40,.82)", borderRadius: 1 },
+          emphasis: { focus: "none" }, markLine: { symbol: "none", silent: true, animation: false, data: ml }, markArea: flaechen });
+        return;
+      }
+      out.push({ id: "s" + k, name: kurzName(i), type: "line", data: daten, showSymbol: false, sampling: i.stufen ? undefined : "lttb", step: i.stufen ? "end" : false,
         lineStyle: { width: multi ? 2 : 2.5, color: FARBEN[k] }, itemStyle: { color: FARBEN[k], borderColor: "#fff", borderWidth: 2 }, symbol: "circle", symbolSize: 9,
         emphasis: { focus: "none", scale: false, lineStyle: { width: multi ? 2 : 2.5 } },
         endLabel, labelLayout: { moveOverlap: "shiftY" },
-        markLine: { symbol: "none", silent: true, animation: false, data: ml },
-        markArea: k === 0 && S.markierung ? { silent: true, itemStyle: { color: "rgba(55,63,71,.09)" }, data: KONFIG.rezessionen.map(r => [{ xAxis: Date.parse(r.von) }, { xAxis: Date.parse(r.bis) }]) } : { data: [] } });
+        markLine: { symbol: "none", silent: true, animation: false, data: ml }, markArea: flaechen });
       out.push({ id: "p" + k, type: "scatter", data: letzter ? [letzter] : [], symbolSize: 9, itemStyle: { color: FARBEN[k], borderColor: "#fff", borderWidth: 2 }, silent: true, tooltip: { show: false }, z: 5 });
+      // gleitender Durchschnitt über n Monate (nur Originalwerte, nur Monatsreihen)
+      if (k === 0 && S.glaetten && opt.glaetten && S.modus === "orig" && !multi && i.monatlich) {
+        const n = opt.glaetten, gl = daten.map((p, j) => j < n - 1 ? null : [p[0], mittelwert(daten.slice(j - n + 1, j + 1).map(q => q[1]))]).filter(Boolean);
+        out.push({ id: "gl", name: `Ø ${n} Monate`, type: "line", data: gl, showSymbol: false, silent: true, z: 3, lineStyle: { width: 2, color: "#8a9199", type: [5, 3] },
+          endLabel: { show: true, formatter: `Ø ${n} Mon.`, color: "#5f666d", fontSize: 11, fontFamily: SCHRIFT, distance: 6 }, tooltip: { show: false } });
+      }
     });
     (S.trend ? S.trend.erg : []).forEach(r => out.push({ id: "tr" + r.k, type: "line", silent: true, tooltip: { show: false }, showSymbol: false, z: 4,
       data: [[S.trend.x1, r.a + r.b * S.trend.x1], [S.trend.x2, r.a + r.b * S.trend.x2]], lineStyle: { type: [6, 4], width: 2, color: FARBEN[r.k] },
@@ -597,11 +644,13 @@ function diagramm(el, inds, opt = {}) {
     inds.forEach((i, k) => {
       const idx = finde(i.daten, t); if (idx < 0) return;
       const [ti, v] = i.daten[idx], vm = diff(i, v, wertVorMonaten(i, ti, 1)), vj = diff(i, v, wertVorMonaten(i, ti, 12));
+      const gl = k === 0 && S.glaetten && opt.glaetten && S.modus === "orig" && !multi && i.monatlich && idx >= opt.glaetten - 1 ? mittelwert(i.daten.slice(idx - opt.glaetten + 1, idx + 1).map(p => p[1])) : null;
       const tr = S.modus !== "orig" ? (transformiere(i, S.modus, S.von, opt.zRef).find(p => p[0] === ti) || [])[1] : null;
       const zusatz = multi && i.tagesreihe ? ` <span style="color:#5f666d;font-size:12px">(${monatsLabel(i, ti).split(", ")[1]})</span>` : "";
       h += `<div style="margin-top:6px"><span style="display:inline-block;width:10px;height:10px;border-radius:5px;background:${FARBEN[k]};margin-right:6px"></span>${multi ? esc(kurzName(i)) + ": " : ""}<b>${zahl(v, i.dez ?? 1)} ${esc(i.einheit)}</b>${zusatz}`
         + (tr != null ? ` <span style="color:#5f666d">→ ${fmtWert(tr)} ${esc(einheit())}</span>` : "")
-        + `<br><span style="font-size:12px;color:#5f666d">ggü. Vormonat <b style="color:${richtungsFarbe(vm)}">${diffText(i, vm)}</b> · ggü. Vorjahr <b style="color:${richtungsFarbe(vj)}">${diffText(i, vj)}</b></span></div>`;
+        + `<br><span style="font-size:12px;color:#5f666d">ggü. Vormonat <b style="color:${richtungsFarbe(vm)}">${diffText(i, vm)}</b> · ggü. Vorjahr <b style="color:${richtungsFarbe(vj)}">${diffText(i, vj)}</b></span>`
+        + (gl != null ? `<br><span style="font-size:12px;color:#5f666d">Ø ${opt.glaetten} Monate: <b>${zahl(gl, i.dez ?? 1)} ${esc(i.einheit)}</b></span>` : "") + `</div>`;
     });
     return h;
   }
@@ -613,12 +662,13 @@ function diagramm(el, inds, opt = {}) {
     const e = einheit(), suffix = anhaengen();
     return {
       animation: false, textStyle: { fontFamily: SCHRIFT },
-      grid: { left: 2, containLabel: true, right: multi ? (schmal ? 54 : 150) : (schmal ? 58 : 72), top: (multi && schmal ? 34 : 0) + (suffix ? 18 : 34), bottom: 56 },
-      legend: { show: multi && schmal, top: 0, left: 0, icon: "roundRect", itemWidth: 14, itemHeight: 4, textStyle: { color: "#000", fontSize: 12, fontFamily: SCHRIFT }, data: inds.map(i => kurzName(i)), selectedMode: false },
+      grid: { left: 2, containLabel: true, right: balken() ? 16 : multi ? (schmal ? 54 : 150) : (schmal ? 58 : 72), top: (multi && (schmal || balken()) ? 34 : 0) + (suffix ? 18 : 34), bottom: 56 },
+      legend: { show: multi && (schmal || balken()), top: 0, left: 0, icon: "roundRect", itemWidth: 14, itemHeight: 4, textStyle: { color: "#000", fontSize: 12, fontFamily: SCHRIFT }, data: inds.map(i => kurzName(i)), selectedMode: false },
       tooltip: { trigger: "axis", showContent: !S.werkzeug, formatter: tooltip, ...TIPP_STIL, axisPointer: { type: "line", lineStyle: { color: "#9aa3ab" } } },
       xAxis: { type: "time", axisLine: { lineStyle: { color: "#9aa3ab" } }, axisTick: { show: false }, splitLine: { show: false }, axisLabel: { color: "#5f666d", fontSize: 12, hideOverlap: true, formatter: achsenText } },
       yAxis: { type: "value", scale: true, name: suffix ? "" : e, nameTextStyle: { color: "#5f666d", fontSize: 12, align: "left", padding: [0, 0, 2, 0] },
-        min: v => schoeneSkala(v.min, v.max).lo, max: v => schoeneSkala(v.min, v.max).hi, splitNumber: 5, axisLine: { show: false }, axisTick: { show: false },
+        min: v => balken() ? schoeneSkala(Math.min(v.min, 0), Math.max(v.max, 0)).lo : schoeneSkala(v.min, v.max).lo,
+        max: v => balken() ? schoeneSkala(Math.min(v.min, 0), Math.max(v.max, 0)).hi : schoeneSkala(v.min, v.max).hi, splitNumber: 5, axisLine: { show: false }, axisTick: { show: false },
         axisLabel: { color: "#5f666d", fontSize: 12, formatter: v => zahl(v, Math.abs(v) < 10 && Math.round(v * 10) !== Math.round(v) * 10 ? (Math.round(v * 10) / 10 === v ? 1 : 2) : 0) + (suffix ? " " + e : "") },
         splitLine: { lineStyle: { color: "#e2e4e7", type: [4, 3] } } },
       dataZoom: [
@@ -660,8 +710,10 @@ function diagramm(el, inds, opt = {}) {
     S, ch, inds, dez, einheit, steigungDez,
     zeitraum(j) { S.bis = ende; S.von = j === "ytd" ? Date.UTC(new Date(ende).getUTCFullYear(), 0, 1) : j ? Math.max(anfang, ende - j * JAHR) : anfang; neu(); opt.beiZoom && opt.beiZoom(S); },
     modus(m) { S.modus = m; S.linien = []; S.trend = null; S.trendStart = null; neu(); },
+    balken,
     markierung(b) { S.markierung = b; aktualisiere(); },
     schnitt(b) { S.schnitt = b; aktualisiere(); },
+    glaetten(b) { S.glaetten = b; aktualisiere(); },
     werkzeug(w) { S.werkzeug = S.werkzeug === w ? null : w; S.trendStart = null; S.trendFehler = false; aktualisiere(); return S.werkzeug; },
     loeschen() { S.linien = []; S.trend = null; S.trendStart = null; S.werkzeug = null; aktualisiere(); },
     bild() { return ch.getDataURL({ pixelRatio: 2, backgroundColor: "#fff" }); },
@@ -690,7 +742,7 @@ function bindeZeitraum(wurzel, holeSt) {
   }));
 }
 const markLegende = id => `<div class="legende-mark" id="${id}"><span><span class="band"></span>Rezession im Euroraum (CEPR)</span><span><span class="strich"></span>Ereignis</span></div>`;
-const lesehilfe = `<footer class="fuss"><b>Lesehilfe:</b> <span class="aend auf"><span class="p">▲</span>Grün</span> heißt gestiegen, <span class="aend ab"><span class="p">▼</span>Rot</span> heißt gesunken – die Farbe zeigt nur die Richtung, keine Bewertung. Veränderungen bei Prozentwerten (Zinsen, Inflation) in Prozentpunkten (Pp), bei Umfrage-Indizes in Punkten, bei Mengen und Preisindizes in Prozent. Die Mini-Verläufe zeigen die letzten 24 Monatswerte, gestrichelt der Durchschnitt dieser Zeit oder die Nulllinie. Wie jede Zahl berechnet wird, steht bei jeder Grafik unter „Methodik &amp; Quelle“. Quellen: Deutsche Bundesbank, Statistisches Bundesamt, ifo Institut. Keine Anlageberatung.</footer>`;
+const lesehilfe = `<footer class="fuss"><b>Lesehilfe:</b> <span class="aend auf"><span class="p">▲</span>Grün</span> heißt gestiegen, <span class="aend ab"><span class="p">▼</span>Rot</span> heißt gesunken – die Farbe zeigt nur die Richtung, keine Bewertung. Veränderungen bei Prozentwerten (Zinsen, Inflation) in Prozentpunkten (Pp), bei Umfrage-Indizes in Punkten, bei Mengen und Preisindizes in Prozent. Die Mini-Verläufe zeigen die letzten 24 Monatswerte, gestrichelt der Durchschnitt dieser Zeit oder die Nulllinie. Wie jede Zahl berechnet wird, steht bei jeder Grafik unter „Methodik &amp; Quelle“. Quellen: Deutsche Bundesbank, Statistisches Bundesamt, Bundesagentur für Arbeit, Europäische Zentralbank, ifo Institut, ZEW. Keine Anlageberatung.</footer>`;
 
 /* =========================================================================
    Methodik-Fenster
@@ -725,7 +777,7 @@ function methodikIndikator(i) {
     <dt>Einheit</dt><dd>${esc(i.einheitLang || i.einheit)}</dd>
     <dt>Bereinigung</dt><dd>${esc(i.bereinigung || "")}</dd>
     <dt>Erscheint</dt><dd>${esc(i.erscheint || "")}</dd>
-    <dt>Zeitraum hier</dt><dd>${datumText(i.daten[0][0], i.monatlich)} bis ${standText(i, z.t)} (${i.daten.length.toLocaleString("de-DE")} ${wertArt(i)})</dd>
+    ${alleSerien(i).map(r => `<dt>Zeitraum${r !== i || i.weitereReihen.length ? " " + esc(kurzName(r)) : " hier"}</dt><dd>${datumText(r.daten[0][0], r.monatlich)} bis ${standText(r, r.daten.at(-1)[0])} (${r.daten.length.toLocaleString("de-DE")} ${wertArt(r)})</dd>`).join("")}
     <dt>Abruf</dt><dd>automatisch einmal täglich direkt bei der Quelle${abrufText() ? `, zuletzt am ${abrufText()}` : ""}</dd>
   </dl></section>
   <section id="m-kennzahlen"><h3>So berechnen wir die Kennzahlen</h3><dl>
@@ -740,6 +792,8 @@ function methodikIndikator(i) {
     <dt>Veränderung ggü. Vorjahr</dt><dd>${esc(vjText)}${vorTagText(i)}.</dd>
     <dt>Seit Zeitraumbeginn</dt><dd>${esc(seitText)} Der Startwert ändert sich, wenn Sie den Zeitraum verschieben.</dd>
     <dt>Ø-Linie</dt><dd>Durchschnitt aller Monatswerte seit ${monatText(z.start)}.</dd>
+    ${i.glaetten ? `<dt>Ø ${i.glaetten} Monate</dt><dd>gleitender Durchschnitt: für jeden Monat der Mittelwert aus diesem und den ${i.glaetten - 1} Monaten davor. Er glättet einzelne Ausreißer, reagiert aber verzögert.</dd>` : ""}
+    ${i.diagramm === "balken" ? `<dt>Balken</dt><dd>Jeder Balken ist ein Monatswert; bei mehreren Reihen stehen die Balken nebeneinander.</dd>` : i.monatlich ? `<dt>Balken</dt><dd>Veränderungen gegenüber dem Vorjahr zeigen wir bei Monatsreihen als Balken: grün bei einem Anstieg, rot bei einem Rückgang.</dd>` : ""}
     <dt>Sparkline (Übersicht)</dt><dd>die letzten 24 Monatswerte; gestrichelt der Durchschnitt dieser 24 Monate oder, wenn die Werte die Null kreuzen, die Nulllinie.</dd>
   </dl></section>
   <section id="m-markierung"><h3>Rezessionen und Ereignisse</h3>${rezessionsText()}</section>
@@ -796,8 +850,10 @@ function reiheHtml(i) {
   return `<div class="reihe">
     <div>
       <div class="ind-name">${esc(i.name)}</div>
-      <div class="ind-wert"><b>${zahl(k.v, i.dez ?? 1)}</b><span>${esc(i.einheit)}</span></div>
+      <div class="ind-wert"><b>${zahl(k.v, i.dez ?? 1)}</b><span>${esc(i.einheit)}</span>${i.weitereReihen && i.weitereReihen.length ? `<span class="reihe-label">${esc(kurzName(i))}</span>` : ""}</div>
       <div class="aenderungen">${aend(i, k.vm, "Vormonat")}${aend(i, k.vj, "Vorjahr")}</div>
+      ${(i.weitereReihen || []).map(r => { const kr = kennzahlen(r); return `<div class="ind-weitere"><span class="reihe-label">${esc(kurzName(r))}</span> <b>${zahl(kr.v, r.dez ?? 1)} ${esc(r.einheit)}</b>${i.abstand ? "" : " " + aend(r, kr.vj, "Vorjahr")}</div>`; }).join("")}
+      ${i.abstand && i.weitereReihen && i.weitereReihen[0] ? (() => { const a = k.v - kennzahlen(i.weitereReihen[0]).v; return `<div class="ind-weitere">${esc(i.abstand)}: <b style="color:${richtungsFarbe(Math.abs(a) < 0.005 ? 0 : a)}">${vz(a, 2)} Pp</b></div>`; })() : ""}
       <div class="ind-meta">Stand ${standText(i, k.t)}</div>
     </div>
     ${sparkline(i)}
@@ -862,29 +918,37 @@ function zeigeBlock(bi) {
     ${lesehilfe}`;
   b.indikatoren.forEach((i, k) => i.daten && bindeIndikator(i, k));
 }
+function kennzahlTabelle(i) {
+  const zeilen = alleSerien(i).map((r, k) => { const z = kennzahlen(r), d = r.dez ?? 1;
+    return `<tr><td><span class="punkt" style="background:${FARBEN[k]}"></span>${esc(reiheName(r))}</td><td><b>${zahl(z.v, d)} ${esc(r.einheit)}</b><br><small>${standText(r, z.t)}</small></td>
+      <td>${aend(r, z.vm)}</td><td>${aend(r, z.vj)}</td><td>${zahl(z.mittel, d)} ${esc(r.einheit)}</td><td>${zahl(z.min[1], d)} bis ${zahl(z.max[1], d)}<br><small>Tief ${monatText(z.min[0])}, Hoch ${monatText(z.max[0])}</small></td></tr>`; }).join("");
+  const z0 = kennzahlen(i);
+  return `<div class="kennzahl-tabelle"><table class="werte"><thead><tr><th>Reihe</th><th>Aktuell</th><th>ggü. Vormonat</th><th>ggü. Vorjahr</th><th>Ø seit ${monatText(z0.start)}</th><th>Spanne</th></tr></thead><tbody>${zeilen}</tbody></table></div>`;
+}
 function indikatorHtml(i, k) {
-  const z = kennzahlen(i), d = i.dez ?? 1;
+  const z = kennzahlen(i), d = i.dez ?? 1, mehrere = i.weitereReihen && i.weitereReihen.length;
+  const modi = i.modi || ["orig", "vj", "seit"], start = i.start || modi[0];
   const kz = (t, w, s) => `<div class="kachel"><div class="t">${t}</div><div class="w">${w}</div><div class="s">${s}</div></div>`;
   return `<section class="gkarte" id="ind-${k}">
     <div class="rubrik">${esc(i.quelle.split(",")[0])}</div>
     <h2>${esc(i.name)}</h2>
     <p class="info">${esc(i.untertitel || "")}</p>
-    <div class="kacheln">
+    ${mehrere ? kennzahlTabelle(i) : `<div class="kacheln">
       ${kz("Aktuell", `${zahl(z.v, d)} ${esc(i.einheit)}`, `Stand ${standText(i, z.t)}`)}
       ${kz("ggü. Vormonat", aend(i, z.vm), esc(diffErklaerung(i)))}
       ${kz("ggü. Vorjahr", aend(i, z.vj), esc(diffErklaerung(i)))}
       ${kz(`Ø seit ${monatText(z.start)}`, `${zahl(z.mittel, d)} ${esc(i.einheit)}`, i.tagesreihe ? "Durchschnitt der Monatsdurchschnitte" : "Durchschnitt aller Monatswerte")}
       ${kz(`Spanne seit ${monatText(z.start)}`, `${zahl(z.min[1], d)} bis ${zahl(z.max[1], d)}`, `Tief ${monatText(z.min[0])}, Hoch ${monatText(z.max[0])}${i.tagesreihe ? " (Monatsdurchschnitte)" : ""}`)}
       ${kz("Einordnung", z.anteil == null ? "–" : `${z.anteil} %`, `der früheren Monate lagen niedriger als der aktuelle Monatswert`)}
-    </div>
+    </div>`}
     <div class="g-reiter" role="tablist">
       <button role="tab" aria-selected="true" data-ansicht="grafik">${ICON.grafik}Grafik</button>
       <button role="tab" aria-selected="false" data-ansicht="tabelle">${ICON.tabelle}Tabelle</button>
     </div>
     <div class="leiste">${segment(5)}
-      <select class="auswahl" data-modus aria-label="Darstellung">${["orig", "vj", "seit"].map(m => `<option value="${m}">${modusName(m, [i])}</option>`).join("")}</select>
-      <button class="info-rund" type="button" data-methodik="m-darstellung" aria-label="Was bedeuten die Darstellungen?" title="Was bedeuten die Darstellungen?">${ICON.info}</button>
-      <div class="rechts">${schalter("data-markierung", "Rezessionen &amp; Ereignisse")}${schalter("data-schnitt", "Ø-Linie")}</div>
+      ${modi.length > 1 ? `<select class="auswahl" data-modus aria-label="Darstellung">${modi.map(m => `<option value="${m}" ${m === start ? "selected" : ""}>${modusName(m, [i])}</option>`).join("")}</select>
+      <button class="info-rund" type="button" data-methodik="m-darstellung" aria-label="Was bedeuten die Darstellungen?" title="Was bedeuten die Darstellungen?">${ICON.info}</button>` : ""}
+      <div class="rechts">${schalter("data-markierung", "Rezessionen &amp; Ereignisse")}${mehrere ? "" : schalter("data-schnitt", "Ø-Linie")}${i.glaetten ? schalter("data-glaetten", `Ø ${i.glaetten} Monate`) : ""}</div>
     </div>
     <div class="grafik" id="g-${k}" role="img" aria-label="Verlauf ${esc(i.name)}"></div>
     ${markLegende("lg-" + k)}
@@ -903,24 +967,30 @@ function tabelleHtml(i, S) {
   return `<table class="werte"><thead><tr><th>Monat</th><th>${i.monatlich ? "Wert" : "Monatsdurchschnitt"}</th><th>ggü. Vormonat</th><th>ggü. Vorjahr</th></tr></thead><tbody>${zeilen.join("")}</tbody></table>`;
 }
 function bindeIndikator(i, k) {
-  const w = $("ind-" + k), tab = $("t-" + k), gr = $("g-" + k), lg = $("lg-" + k);
-  const fuelle = S => { if (!tab.hidden) tab.innerHTML = tabelleHtml(i, S); };
-  const st = diagramm(gr, [i], { beiZoom: fuelle });
+  const w = $("ind-" + k), tab = $("t-" + k), gr = $("g-" + k), lg = $("lg-" + k), serien = alleSerien(i);
+  const fuelle = S => { if (!tab.hidden) tab.innerHTML = serien.map(r => (serien.length > 1 ? `<h3 class="tab-titel">${esc(reiheName(r))}</h3>` : "") + tabelleHtml(r, S)).join(""); };
+  const modi = i.modi || ["orig", "vj", "seit"];
+  const st = diagramm(gr, serien, { beiZoom: fuelle, modus: i.start || modi[0], balken: i.diagramm === "balken", glaetten: i.glaetten });
   bindeZeitraum(w, () => st);
   w.querySelectorAll(".g-reiter button").forEach(b => b.addEventListener("click", () => {
     const tabelle = b.dataset.ansicht === "tabelle";
     w.querySelectorAll(".g-reiter button").forEach(x => x.setAttribute("aria-selected", x === b));
     tab.hidden = !tabelle; gr.style.display = tabelle ? "none" : ""; lg.hidden = tabelle || !st.S.markierung;
-    w.querySelector("[data-modus]").disabled = tabelle;
+    if (w.querySelector("[data-modus]")) w.querySelector("[data-modus]").disabled = tabelle;
     w.querySelectorAll(".rechts input").forEach(x => x.disabled = tabelle);
     if (tabelle) fuelle(st.S); else st.ch.resize();
   }));
-  w.querySelector("[data-modus]").addEventListener("change", e => st.modus(e.target.value));
+  const wahl = w.querySelector("[data-modus]"), schnitt = w.querySelector("[data-schnitt]"), glatt = w.querySelector("[data-glaetten]");
+  // Ø-Linie und gleitender Durchschnitt gibt es nur bei den Originalwerten
+  const schalterAnpassen = () => { [schnitt, glatt].forEach(x => { if (x) x.closest(".toggle").style.display = st.S.modus === "orig" ? "" : "none"; }); };
+  if (wahl) wahl.addEventListener("change", e => { st.modus(e.target.value); schalterAnpassen(); });
   w.querySelector("[data-markierung]").addEventListener("change", e => { st.markierung(e.target.checked); lg.hidden = !e.target.checked; });
-  w.querySelector("[data-schnitt]").addEventListener("change", e => st.schnitt(e.target.checked));
+  if (schnitt) schnitt.addEventListener("change", e => st.schnitt(e.target.checked));
+  if (glatt) glatt.addEventListener("change", e => st.glaetten(e.target.checked));
+  schalterAnpassen();
   w.querySelectorAll("[data-methodik]").forEach(b => b.addEventListener("click", () => zeigeMethodik(i.name, "Methodik & Quelle", methodikIndikator(i), b.dataset.methodik)));
   w.querySelector("[data-png]").addEventListener("click", () => speichere(`${i.name}.png`, st.bild()));
-  w.querySelector("[data-csv]").addEventListener("click", () => speichere(`${i.name}.csv`, csvAus([i]), "text/csv;charset=utf-8"));
+  w.querySelector("[data-csv]").addEventListener("click", () => speichere(`${i.name}.csv`, csvAus(serien), "text/csv;charset=utf-8"));
   w.querySelector("[data-link]").addEventListener("click", e => kopiere(teilAdresse(KONFIG.bloecke[i.block].slug), e.currentTarget));
 }
 
@@ -946,8 +1016,9 @@ function zeigeVergleich(reiter) {
 
 let AUSWAHL = null;
 function reihenvergleich() {
-  const verf = mitDaten();
-  if (!AUSWAHL) AUSWAHL = verf.slice(0, 2).map(i => i.id);
+  const verf = alleReihen();
+  // Vorauswahl: Stimmung gegen tatsächliche Produktion, sofern vorhanden
+  if (!AUSWAHL) { const wunsch = ["stimmung-0", "industrie-1"].filter(id => verf.some(i => i.id === id)); AUSWAHL = wunsch.length === 2 ? wunsch : verf.slice(0, 2).map(i => i.id); }
   $("werkbank").innerHTML = `
     <section class="gkarte"><div class="v-raster">
       <div>
@@ -996,9 +1067,10 @@ function reihenvergleich() {
     $("vFuss").innerHTML = `${esc(erkl)}${fehlt.length ? "Unterschiedliche Einheiten: nur vergleichbare Darstellungen wählbar. " : ""}Monatswerte${inds.some(i => i.tagesreihe) ? ", Tages- und Wochenreihen als Monatsdurchschnitt" : ""}. <b>Quellen:</b> ${esc(q)}`;
   };
   const liste = () => {
-    $("vListe").innerHTML = verf.map(i => { const k = AUSWAHL.indexOf(i.id), aus = k < 0 && AUSWAHL.length >= 4, z = kennzahlen(i);
+    $("vListe").innerHTML = KONFIG.bloecke.map((b, bi) => { const teil = verf.filter(i => i.block === bi); if (!teil.length) return "";
+      return `<li class="gruppe">${esc(b.name)}</li>` + teil.map(i => { const k = AUSWAHL.indexOf(i.id), aus = k < 0 && AUSWAHL.length >= 4, z = kennzahlen(i);
       return `<li><label class="${aus ? "aus" : ""}" style="--c:${k >= 0 ? FARBEN[k] : "transparent"}"><input type="checkbox" data-id="${i.id}" ${k >= 0 ? "checked" : ""} ${aus ? "disabled" : ""}><span class="kasten"></span>
-        <span class="n">${esc(i.name)}<small>${esc(KONFIG.bloecke[i.block].name)} · aktuell ${zahl(z.v, i.dez ?? 1)} ${esc(i.einheit)}</small></span></label></li>`; }).join("");
+        <span class="n">${esc(reiheName(i))}<small>aktuell ${zahl(z.v, i.dez ?? 1)} ${esc(i.einheit)}</small></span></label></li>`; }).join(""); }).join("");
   };
   const zeichne = () => {
     const inds = gewaehlt();
@@ -1032,11 +1104,11 @@ function reihenvergleich() {
 }
 
 function krisenvergleich() {
-  const verf = mitDaten();
+  const verf = alleReihen();
   $("werkbank").innerHTML = `
     <section class="gkarte"><div class="v-raster">
       <div>
-        <div class="leiste"><select class="auswahl" id="kInd" aria-label="Indikator">${verf.map(i => `<option value="${i.id}">${esc(i.name)}</option>`).join("")}</select>
+        <div class="leiste"><select class="auswahl" id="kInd" aria-label="Indikator">${KONFIG.bloecke.map((b, bi) => { const teil = verf.filter(i => i.block === bi); return teil.length ? `<optgroup label="${esc(b.name)}">${teil.map(i => `<option value="${i.id}">${esc(reiheName(i))}</option>`).join("")}</optgroup>` : ""; }).join("")}</select>
           <select class="auswahl" id="kFenster" aria-label="Zeitfenster"><option value="24">12 Monate vorher bis 24 Monate nachher</option><option value="36">12 Monate vorher bis 36 Monate nachher</option></select>
           <button class="info-rund" type="button" id="kInfo2" aria-label="Wie wird verglichen?" title="Wie wird verglichen?">${ICON.info}</button></div>
         <p class="hinweis" id="kHinweis"></p>
@@ -1045,7 +1117,9 @@ function krisenvergleich() {
       </div>
       <aside class="v-auswahl"><div class="va-kopf">Ereignisse<span>Monat 0 = Monat des Ereignisses</span></div><ul id="kListe"></ul></aside>
     </div></section>`;
-  const aktiv = new Set(KONFIG.ereignisse.map((e, k) => k));
+  // Vorauswahl aus konfig.js („vorausgewaehlt: true“), sonst die drei jüngsten Ereignisse
+  const vor = KONFIG.ereignisse.map((e, k) => e.vorausgewaehlt ? k : -1).filter(k => k >= 0);
+  const aktiv = new Set(vor.length ? vor : KONFIG.ereignisse.map((e, k) => k).slice(-3));
   const el = $("kGrafik"), ch = echarts.init(el);
   let schmal = el.clientWidth < 560;
   const ro = new ResizeObserver(() => { ch.resize(); const s = el.clientWidth < 560; if (s !== schmal) { schmal = s; zeichne(); } }); ro.observe(el);

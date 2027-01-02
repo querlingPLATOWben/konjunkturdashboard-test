@@ -9,6 +9,10 @@ und erstellt eine Übersichtstabelle für Datawrapper.
     3. ifo Geschäftserwartungen            (Excel-Datei vom ifo Institut, monatlich)
     4. Wöchentlicher Aktivitätsindex (WAI) (Bundesbank-Schnittstelle, wöchentlich)
     5. Kredite an Unternehmen              (Bundesbank-Schnittstelle, monatlich)
+    6. Auftragseingang, Produktion, Einzelhandel, Arbeitslosenquote,
+       Exporte in die USA und nach China    (Bundesbank-Schnittstelle, monatlich)
+    7. Terminzins in einem Jahr, EZB-Einlagesatz (EZB-Schnittstelle, täglich)
+    8. ZEW-Konjunkturerwartungen           (Excel-Datei vom ZEW, monatlich)
 
 Neue Bundesbank-Reihe: unten in REIHEN einen Eintrag kopieren und anpassen,
 danach die Reihe in konfig.js eintragen, damit der Kompass sie anzeigt.
@@ -34,7 +38,9 @@ HEADERS = {"User-Agent": "Konjunkturdashboard-Test/0.1 (Lernprojekt)"}
 TIMEOUT = 60  # Sekunden
 
 BUNDESBANK_API = "https://api.statistiken.bundesbank.de/rest/data"
+EZB_API = "https://data-api.ecb.europa.eu/service/data"
 IFO_SEITE = "https://www.ifo.de/en/umfragen/time-series"
+ZEW_DATEI = "https://ftp.zew.de/pub/zew-docs/div/konjunktur.xlsx"
 
 # Jede Reihe ist ein Eintrag. Neue Reihen kommen einfach hier dazu.
 # Den Schlüssel einer Bundesbank-Reihe findest du in der Zeitreihen-Datenbank
@@ -87,6 +93,99 @@ REIHEN = [
         "start": "2015-01",                          # ein Jahr früher, damit die Rate ab 2016 vorliegt
         "umrechnung": "vorjahr",
     },
+    # --- Industrie und Außenhandel (Ursprungswerte: Statistisches Bundesamt) ---
+    {
+        "name": "auftragseingang",
+        "titel": "Auftragseingang Industrie",
+        "einheit": "Index 2021 = 100",
+        "quelle": "Deutsche Bundesbank / Statistisches Bundesamt",
+        "typ": "bundesbank",
+        "flow": "BBDE1",
+        "key": "M.DE.Y.AEA1.A2P300000.F.C.I21.A",
+        "start": "2005-01",
+    },
+    {
+        "name": "produktion",
+        "titel": "Produktion in der Industrie",
+        "einheit": "Index 2021 = 100",
+        "quelle": "Deutsche Bundesbank / Statistisches Bundesamt",
+        "typ": "bundesbank",
+        "flow": "BBDE1",
+        "key": "M.DE.Y.BAA1.A2P300000.G.C.I21.A",
+        "start": "2005-01",
+    },
+    {
+        "name": "exporte_usa",
+        "titel": "Exporte in die USA",
+        "einheit": "% ggü. Vorjahresmonat",
+        "quelle": "Deutsche Bundesbank / Statistisches Bundesamt",
+        "typ": "bundesbank",
+        "flow": "BBDA1",
+        "key": "M.DE.N.EX.S.A.US.A.V.ABA.A",    # Ursprungswerte; wird in die Vorjahresrate umgerechnet
+        "start": "2015-01",
+        "umrechnung": "vorjahr",
+    },
+    {
+        "name": "exporte_china",
+        "titel": "Exporte nach China",
+        "einheit": "% ggü. Vorjahresmonat",
+        "quelle": "Deutsche Bundesbank / Statistisches Bundesamt",
+        "typ": "bundesbank",
+        "flow": "BBDA1",
+        "key": "M.DE.N.EX.S.A.CN.A.V.ABA.A",
+        "start": "2015-01",
+        "umrechnung": "vorjahr",
+    },
+    # --- Zinsen (EZB) ---
+    {
+        "name": "terminzins_1j",
+        "titel": "Terminzins in einem Jahr",
+        "einheit": "%",
+        "quelle": "Europäische Zentralbank",
+        "typ": "ezb",
+        "flow": "YC",
+        "key": "B.U2.EUR.4F.G_N_A.SV_C_YM.IF_1Y",
+        "start": "2016-01-01",
+    },
+    {
+        "name": "einlagesatz",
+        "titel": "EZB-Einlagesatz",
+        "einheit": "%",
+        "quelle": "Europäische Zentralbank",
+        "typ": "ezb",
+        "flow": "FM",
+        "key": "D.U2.EUR.4F.KR.DFR.LEV",
+        "start": "2016-01-01",
+    },
+    # --- Arbeit und Konsum ---
+    {
+        "name": "arbeitslosenquote",
+        "titel": "Arbeitslosenquote",
+        "einheit": "%",
+        "quelle": "Deutsche Bundesbank / Bundesagentur für Arbeit",
+        "typ": "bundesbank",
+        "flow": "BBDL1",
+        "key": "M.DE.Y.UNE.UBA000.A0000.A01.D00.0.R00.A",
+        "start": "2005-01",
+    },
+    {
+        "name": "einzelhandel",
+        "titel": "Einzelhandelsumsatz real",
+        "einheit": "Index 2021 = 100",
+        "quelle": "Deutsche Bundesbank / Statistisches Bundesamt",
+        "typ": "bundesbank",
+        "flow": "BBDE1",
+        "key": "M.DE.Y.GUA1.N2G470000.A.C.I21.A",
+        "start": "2005-01",
+    },
+    # --- ZEW (Excel-Datei) ---
+    {
+        "name": "zew_erwartungen",
+        "titel": "ZEW-Konjunkturerwartungen",
+        "einheit": "Saldo in Punkten",
+        "quelle": "ZEW – Leibniz-Zentrum für Europäische Wirtschaftsforschung",
+        "typ": "zew",
+    },
     {
         "name": "ifo_erwartungen",
         "titel": "ifo Geschäftserwartungen",
@@ -101,6 +200,8 @@ MONATE = {  # englische und deutsche Monatsnamen
     "july": 7, "august": 8, "september": 9, "october": 10, "november": 11, "december": 12,
     "januar": 1, "februar": 2, "märz": 3, "maerz": 3, "mai": 5, "juni": 6, "juli": 7,
     "oktober": 10, "dezember": 12,
+    "jan": 1, "feb": 2, "mär": 3, "mrz": 3, "mar": 3, "apr": 4, "jun": 6, "jul": 7, "aug": 8,
+    "sep": 9, "sept": 9, "okt": 10, "oct": 10, "nov": 11, "dez": 12, "dec": 12,
 }
 
 
@@ -108,9 +209,9 @@ MONATE = {  # englische und deutsche Monatsnamen
 # Quelle 1: Bundesbank (Schnittstelle, CSV)
 # ---------------------------------------------------------------------------
 
-def hole_bundesbank(reihe):
-    url = f"{BUNDESBANK_API}/{reihe['flow']}/{reihe['key']}"
-    params = {"format": "sdmx_csv", "startPeriod": reihe["start"]}
+def hole_bundesbank(reihe, basis=BUNDESBANK_API, format_="sdmx_csv"):
+    url = f"{basis}/{reihe['flow']}/{reihe['key']}"
+    params = {"format": format_, "startPeriod": reihe["start"]}
     antwort = requests.get(url, params=params, headers=HEADERS, timeout=TIMEOUT)
     if antwort.status_code == 404:
         raise ValueError("Reihe nicht gefunden (404). Stimmt der Schlüssel noch? "
@@ -151,6 +252,11 @@ def vorjahresrate(df):
     df = df.merge(vorjahr, on="datum")
     df["wert"] = (df["wert"] / df["vorjahr"] - 1) * 100
     return df[["datum", "wert"]]
+
+
+def hole_ezb(reihe):
+    """EZB-Schnittstelle: gleiches Prinzip wie bei der Bundesbank, nur andere Adresse."""
+    return hole_bundesbank(reihe, basis=EZB_API, format_="csvdata")
 
 
 # ---------------------------------------------------------------------------
@@ -222,6 +328,45 @@ def hole_ifo(reihe):
 
 
 # ---------------------------------------------------------------------------
+# Quelle 3: ZEW (Excel-Datei mit den historischen Zeitreihen)
+# ---------------------------------------------------------------------------
+
+def hole_zew(reihe):
+    """Sucht in der ZEW-Datei die Spalte mit den Konjunkturerwartungen für Deutschland."""
+    antwort = requests.get(ZEW_DATEI, headers=HEADERS, timeout=TIMEOUT)
+    antwort.raise_for_status()
+    blaetter = pd.read_excel(io.BytesIO(antwort.content), sheet_name=None, header=None)
+    bester = None
+    for name, roh in blaetter.items():
+        kopf = roh.head(30).astype(str).apply(lambda spalte: " ".join(spalte).lower())
+        for j, text in kopf.items():
+            text = f"{str(name).lower()} {text}"
+            punkte = 0
+            punkte += 2 if ("deutschland" in text or "germany" in text) else 0
+            punkte += 2 if any(w in text for w in ("erwartung", "expectation", "sentiment")) else 0
+            punkte -= 3 if any(w in text for w in ("lage", "situation", "current")) else 0
+            punkte -= 3 if any(w in text for w in ("euro", "usa", "china", "japan", "great britain")) else 0
+            if punkte < 2:
+                continue
+            for d in range(roh.shape[1]):  # erste Spalte, die sich als Datum lesen lässt
+                daten = roh.iloc[:, [d, j]].copy()
+                daten.columns = ["datum", "wert"]
+                daten["datum"] = daten["datum"].map(monat)
+                daten["wert"] = pd.to_numeric(daten["wert"], errors="coerce")
+                daten = daten.dropna()
+                daten = daten[daten["wert"].between(-100, 100)]
+                if len(daten) > 24 and (bester is None or punkte > bester[0]):
+                    bester = (punkte, name, j, daten)
+                if len(daten) > 24:
+                    break
+    if bester is None:
+        vorschau = "\n".join(f"Blatt '{n}':\n{r.head(8).to_string()}" for n, r in list(blaetter.items())[:3])
+        raise ValueError(f"Spalte 'Konjunkturerwartungen Deutschland' nicht gefunden.\n{vorschau}")
+    print(f"     ZEW-Datei: Blatt '{bester[1]}', Spalte {bester[2] + 1}")
+    return bester[3]
+
+
+# ---------------------------------------------------------------------------
 # Ablauf
 # ---------------------------------------------------------------------------
 
@@ -231,7 +376,8 @@ def main():
 
     for reihe in REIHEN:
         try:
-            df = hole_bundesbank(reihe) if reihe["typ"] == "bundesbank" else hole_ifo(reihe)
+            holen = {"bundesbank": hole_bundesbank, "ezb": hole_ezb, "ifo": hole_ifo, "zew": hole_zew}[reihe["typ"]]
+            df = holen(reihe)
             df = df.sort_values("datum").drop_duplicates("datum", keep="last")
             if df.empty:
                 raise ValueError("Keine Werte erhalten.")
