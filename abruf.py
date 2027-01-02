@@ -292,10 +292,14 @@ def monat(wert):
     """Macht aus 'January 2026', '01/2026', '2026-01' oder einem Datum einen Zeitpunkt."""
     if isinstance(wert, (pd.Timestamp, dt.datetime, dt.date)):
         return pd.Timestamp(wert).to_period("M").to_timestamp()
+    if isinstance(wert, (int, float)) and not pd.isna(wert) and float(wert).is_integer() and 30000 <= wert <= 50000:
+        return (pd.Timestamp("1899-12-30") + pd.Timedelta(days=int(wert))).to_period("M").to_timestamp()  # Excel-Datumszahl
     text = str(wert).strip().lower()
-    m = re.match(r"^([a-zäöü]+)\.?\s+(\d{4})$", text)
+    m = re.match(r"^([a-zäöü]+)\.?[\s\-/']*(\d{4}|\d{2})$", text)  # 'January 2026', 'Dez 91', 'Dec-91'
     if m and m.group(1) in MONATE:
-        return pd.Timestamp(int(m.group(2)), MONATE[m.group(1)], 1)
+        jahr = int(m.group(2))
+        jahr += 0 if jahr > 999 else (1900 if jahr > 50 else 2000)
+        return pd.Timestamp(jahr, MONATE[m.group(1)], 1)
     m = re.match(r"^(\d{1,2})[/.](\d{4})$", text)
     if m:
         return pd.Timestamp(int(m.group(2)), int(m.group(1)), 1)
@@ -338,7 +342,8 @@ def hole_zew(reihe):
     blaetter = pd.read_excel(io.BytesIO(antwort.content), sheet_name=None, header=None)
     bester = None
     for name, roh in blaetter.items():
-        kopf = roh.head(30).astype(str).apply(lambda spalte: " ".join(spalte).lower())
+        # Kopfzeilen je Spalte zu einem Text verbinden; leere Zellen überspringen
+        kopf = roh.head(30).apply(lambda spalte: " ".join(str(x) for x in spalte if pd.notna(x)).lower())
         for j, text in kopf.items():
             text = f"{str(name).lower()} {text}"
             punkte = 0
