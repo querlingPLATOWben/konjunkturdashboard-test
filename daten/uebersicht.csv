@@ -1,6 +1,14 @@
-Indikator,Einheit,Aktuell,Vormonat,Veränderung,Stand,Quelle,2026-01,2026-02,2026-03,2026-04,2026-05,2026-06,2026-07,2026-08,2026-09,2026-10,2026-11,2026-12
-Rendite 10-jährige Bundesanleihen,%,3.35,3.38,-0.03,30.12.2026,Deutsche Bundesbank,2.88,2.81,2.96,3.06,3.09,3.01,3.12,3.22,3.5,3.45,3.34,3.26
-Inflation Deutschland (HVPI),% ggü. Vorjahr,2.7,2.9,-0.2,11/2026,Deutsche Bundesbank / Eurostat,2.1,2.0,2.8,2.9,2.7,2.4,2.8,2.9,3.3,2.9,2.7,
-Wöchentlicher Aktivitätsindex,"Index, langfristiger Durchschnitt = 0",0.9,0.42,0.48,27.12.2026,Deutsche Bundesbank,0.01,0.01,-0.06,-0.05,-0.21,-0.25,-0.36,-0.3,-0.27,0.03,0.23,0.63
-Kredite an Unternehmen,% ggü. Vorjahr,0.47,0.53,-0.06,11/2026,Deutsche Bundesbank,-0.31,-0.13,-0.16,0.09,0.52,0.86,0.72,0.49,0.64,0.53,0.47,
-ifo Geschäftserwartungen,Index (2015 = 100),91.5,91.8,-0.3,12/2026,ifo Institut,89.3,90.1,85.9,83.9,84.4,84.6,86.8,88.8,90.2,91.4,91.8,91.5
+Indikator,Einheit,Aktuell,Vormonat,Veränderung,Stand,Quelle,2026-02,2026-03,2026-04,2026-05,2026-06,2026-07,2026-08,2026-09,2026-10,2026-11,2026-12,2027-01
+Rendite 10-jährige Bundesanleihen,%,3.35,3.38,-0.03,30.12.2026,Deutsche Bundesbank,2.81,2.96,3.06,3.09,3.01,3.12,3.22,3.5,3.45,3.34,3.26,
+Inflation Deutschland (HVPI),% ggü. Vorjahr,2.7,2.9,-0.2,11/2026,Deutsche Bundesbank / Eurostat,2.0,2.8,2.9,2.7,2.4,2.8,2.9,3.3,2.9,2.7,,
+Wöchentlicher Aktivitätsindex,"Index, langfristiger Durchschnitt = 0",0.9,0.42,0.48,27.12.2026,Deutsche Bundesbank,0.01,-0.06,-0.05,-0.21,-0.25,-0.36,-0.3,-0.27,0.03,0.23,0.63,
+Kredite an Unternehmen,% ggü. Vorjahr,0.47,0.53,-0.06,11/2026,Deutsche Bundesbank,-0.13,-0.16,0.09,0.52,0.86,0.72,0.49,0.64,0.53,0.47,,
+Auftragseingang Industrie,Index 2021 = 100,87.9,90.7,-2.8,10/2026,Deutsche Bundesbank / Statistisches Bundesamt,88.6,92.5,89.5,89.8,93.2,96.2,86.5,90.7,87.9,,,
+Produktion in der Industrie,Index 2021 = 100,89.9,92.7,-2.8,10/2026,Deutsche Bundesbank / Statistisches Bundesamt,91.7,91.2,91.3,92.0,92.0,90.1,90.9,92.7,89.9,,,
+Exporte in die USA,% ggü. Vorjahresmonat,19.76,10.53,9.23,10/2026,Deutsche Bundesbank / Statistisches Bundesamt,-14.58,-13.96,-12.84,6.5,7.68,27.67,23.48,10.53,19.76,,,
+Exporte nach China,% ggü. Vorjahresmonat,-15.76,-17.67,1.91,10/2026,Deutsche Bundesbank / Statistisches Bundesamt,-12.29,-14.49,-17.03,-17.62,-2.22,-13.76,-13.53,-17.67,-15.76,,,
+Terminzins in einem Jahr,%,3.1,3.2,-0.1,29.12.2026,Europäische Zentralbank,2.0,2.45,2.64,2.71,2.63,2.73,2.83,3.24,3.15,3.13,3.07,
+EZB-Einlagesatz,%,2.75,2.5,0.25,02.01.2027,Europäische Zentralbank,2.0,2.0,2.0,2.0,2.12,2.25,2.25,2.38,2.5,2.5,2.57,2.75
+Arbeitslosenquote,%,6.4,6.4,0.0,11/2026,Deutsche Bundesbank / Bundesagentur für Arbeit,6.3,6.3,6.4,6.3,6.3,6.4,6.4,6.4,6.4,6.4,,
+Einzelhandelsumsatz real,Index 2021 = 100,99.4,98.6,0.8,10/2026,Deutsche Bundesbank / Statistisches Bundesamt,101.3,101.5,101.5,102.7,102.1,98.9,100.1,98.6,99.4,,,
+ifo Geschäftserwartungen,Index (2015 = 100),91.5,91.8,-0.3,12/2026,ifo Institut,90.1,85.9,83.9,84.4,84.6,86.8,88.8,90.2,91.4,91.8,91.5,
