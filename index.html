@@ -267,98 +267,19 @@ dialog.methodik::backdrop{background:rgba(20,24,28,.5)}
   <div class="m-inhalt" id="m-inhalt"></div>
 </dialog>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.1/echarts.min.js"></script>
 <script>
-/* =========================================================================
-   EINSTELLUNGEN – alle Texte, Indikatoren und Markierungen werden hier gepflegt.
-
-   Neuer Indikator: CSV in den Ordner daten/ legen und beim passenden Bereich
-   eintragen. Pflichtfelder: name, kurz, datei, einheit, art, dez, quelle.
-   Für das Methodik-Fenster außerdem: untertitel, definition, reihe, link,
-   bereinigung, erscheint.
-   art: "niveau" = Menge oder Preisindex    → Veränderungen in %
-        "rate"   = Prozentwert (Zins, Quote) → Veränderungen in Prozentpunkten (Pp)
-        "punkte" = Umfrage-Index oder Saldo  → Veränderungen in Punkten
-   ========================================================================= */
-const KONFIG = {
-  titel: "PLATOW Konjunkturkompass",
-  kurztitel: "Konjunkturkompass",
-  einleitung: "Zwölf Indikatoren, vier Fragen, eine Einordnung: Der PLATOW Konjunkturkompass zeigt, wohin sich die deutsche Wirtschaft bewegt. Die Daten kommen direkt von Bundesbank, ifo Institut und weiteren Quellen, werden täglich automatisch abgerufen und von der PLATOW-Redaktion eingeordnet.",
-  artikelText: "aktuellen Konjunkturanalysen der Redaktion",
-  artikelLink: "",      // z. B. Link zur Themenseite Konjunktur auf platow.de
-  autor: "Redaktion PLATOW",
-  bloecke: [
-    { slug: "stimmung", name: "Stimmung", frage: "Wohin dreht die Konjunktur?",
-      kommentar: "Platz für die Einschätzung der Redaktion zu diesem Bereich.", kommentarAutor: "", kommentarDatum: "",
-      indikatoren: [
-        { name: "ifo Geschäftserwartungen", kurz: "ifo-Erwartungen", datei: "daten/ifo_erwartungen.csv", einheit: "Punkte", art: "punkte", dez: 1,
-          quelle: "ifo Institut", link: "https://www.ifo.de/umfragen/zeitreihen",
-          reihe: "ifo Geschäftsklima Deutschland – Geschäftserwartungen, Indexwerte (Excel-Datei „Deutschland“ des ifo Instituts)",
-          untertitel: "Index, 2015 = 100, saisonbereinigt · Erwartungen der Unternehmen für die nächsten sechs Monate",
-          definition: "Das ifo Institut befragt jeden Monat Unternehmen aus Verarbeitendem Gewerbe, Dienstleistungssektor, Handel und Bauhauptgewerbe (rund 9.000 Meldungen). Sie geben an, ob sie ihre Geschäfte in den nächsten sechs Monaten „günstiger“, „gleichbleibend“ oder „ungünstiger“ erwarten. Aus dem Anteil „günstiger“ minus dem Anteil „ungünstiger“ bildet das ifo einen Saldo und veröffentlicht ihn als Index mit dem Durchschnitt des Jahres 2015 = 100.",
-          einheitLang: "Indexpunkte (2015 = 100)",
-          bereinigung: "saisonbereinigt durch das ifo Institut. Durch die Saisonbereinigung können sich frühere Werte nachträglich leicht ändern.",
-          erscheint: "monatlich, für den laufenden Monat (Veröffentlichung meist in der zweiten Monatshälfte)" },
-        { name: "ZEW-Konjunkturerwartungen" },
-        { name: "Wöchentlicher Aktivitätsindex" },
-      ]},
-    { slug: "industrie", name: "Industrie und Außenhandel", frage: "Wie läuft das deutsche Geschäftsmodell?",
-      kommentar: "Platz für die Einschätzung der Redaktion zu diesem Bereich.", kommentarAutor: "", kommentarDatum: "",
-      indikatoren: [
-        { name: "Auftragseingang Industrie" },
-        { name: "Industrieproduktion" },
-        { name: "Exporte in die USA und nach China" },
-      ]},
-    { slug: "finanzierung", name: "Finanzierung und Zinsen", frage: "Was heißt das für Banken und Unternehmen?",
-      kommentar: "Platz für die Einschätzung der Redaktion zu diesem Bereich.", kommentarAutor: "", kommentarDatum: "",
-      indikatoren: [
-        { name: "Zinserwartung EZB in 12 Monaten" },
-        { name: "Rendite 10-jährige Bundesanleihen", kurz: "Bund 10 J.", datei: "daten/bund_10j.csv", einheit: "%", art: "rate", dez: 2,
-          quelle: "Deutsche Bundesbank", link: "https://statistiken.bundesbank.de/statistiken-de/zeitreihen/BBSIS/D.I.ZAR.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A",
-          reihe: "BBSIS.D.I.ZAR.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A – „Aus der Zinsstruktur abgeleitete Renditen für Bundeswertpapiere mit jährlichen Kuponzahlungen / RLZ 10 Jahre / Tageswerte“",
-          untertitel: "% p. a., börsentäglich · Rendite einer Bundesanleihe mit genau zehn Jahren Restlaufzeit",
-          definition: "Die Bundesbank schätzt an jedem Börsentag aus den Kursen aller börsennotierten Bundeswertpapiere eine Zinsstrukturkurve (Svensson-Methode). Daraus leitet sie die Rendite einer Bundesanleihe mit jährlichen Kupons und genau zehn Jahren Restlaufzeit ab. Der Wert beschreibt damit eine rechnerische Standardanleihe. Er kann geringfügig von der Rendite der jeweils aktuellen zehnjährigen Bundesanleihe abweichen, die in Börsenmedien häufig zitiert wird.",
-          einheitLang: "Prozent pro Jahr",
-          bereinigung: "keine (Marktdaten)",
-          erscheint: "börsentäglich (Tageswerte)" },
-        { name: "Kreditvergabe an Unternehmen" },
-      ]},
-    { slug: "preise", name: "Preise, Arbeit und Konsum", frage: "Was kommt bei den Haushalten an?",
-      kommentar: "Platz für die Einschätzung der Redaktion zu diesem Bereich.", kommentarAutor: "", kommentarDatum: "",
-      indikatoren: [
-        { name: "Inflation Deutschland (HVPI)", kurz: "Inflation", datei: "daten/inflation.csv", einheit: "%", art: "rate", dez: 1,
-          quelle: "Deutsche Bundesbank, Ursprungswerte: Statistisches Bundesamt", link: "https://statistiken.bundesbank.de/statistiken-de/zeitreihen/BBDP1/M.DE.N.HVPI.C.A00000.VGJ.LV",
-          reihe: "BBDP1.M.DE.N.HVPI.C.A00000.VGJ.LV – Harmonisierter Verbraucherpreisindex Deutschland, Gesamtindex, Veränderung gegenüber Vorjahr",
-          untertitel: "% gegenüber dem Vorjahresmonat, monatlich · Harmonisierter Verbraucherpreisindex",
-          definition: "Prozentuale Veränderung des Harmonisierten Verbraucherpreisindex (HVPI) für Deutschland gegenüber dem gleichen Monat des Vorjahres (Gesamtindex). Der HVPI wird in allen EU-Staaten nach einheitlichen Regeln berechnet und ist die Grundlage für das Inflationsziel der EZB von 2 % auf mittlere Sicht. Er kann von der nationalen Inflationsrate nach dem Verbraucherpreisindex (VPI) abweichen, die in Deutschland meist gemeldet wird.",
-          einheitLang: "Prozent gegenüber dem Vorjahresmonat",
-          bereinigung: "nicht saisonbereinigt; der Vergleich mit dem Vorjahresmonat gleicht übliche Saisonmuster weitgehend aus",
-          erscheint: "monatlich" },
-        { name: "Arbeitslosenquote" },
-        { name: "Einzelhandelsumsatz real" },
-      ]},
-  ],
-  // Grau hinterlegt: Rezessionen im Euroraum laut CEPR-EABCN Euro Area Business Cycle Dating Committee
-  // (vom Quartal nach dem Höhepunkt bis zum Ende des Tiefpunkt-Quartals). Neue Feststellungen: eabcn.org/dc
-  rezessionen: [
-    { von: "2008-04-01", bis: "2009-06-30", text: "Höhepunkt 1. Quartal 2008, Tiefpunkt 2. Quartal 2009" },
-    { von: "2011-10-01", bis: "2013-03-31", text: "Höhepunkt 3. Quartal 2011, Tiefpunkt 1. Quartal 2013" },
-    { von: "2020-01-01", bis: "2020-06-30", text: "Höhepunkt 4. Quartal 2019, Tiefpunkt 2. Quartal 2020" },
-  ],
-  // Gestrichelte Linien in den Grafiken und Auswahl im Krisenvergleich (redaktionelle Auswahl)
-  ereignisse: [
-    { kurz: "Lehman", name: "Finanzkrise", anlass: "Insolvenz der US-Investmentbank Lehman Brothers", datum: "2008-09-15" },
-    { kurz: "Corona", name: "Corona-Pandemie", anlass: "Die WHO erklärt Covid-19 zur Pandemie", datum: "2020-03-11" },
-    { kurz: "Ukraine", name: "Energiekrise", anlass: "Russlands Angriff auf die Ukraine", datum: "2022-02-24" },
-    { kurz: "US-Zölle", name: "US-Zollschock", anlass: "Die US-Regierung kündigt umfassende Importzölle an", datum: "2025-04-02" },
-    { kurz: "Iran", name: "Iran-Krieg", anlass: "Angriff der USA und Israels auf Iran, danach Blockade der Straße von Hormus", datum: "2026-02-28" },
-  ],
-  // Für die Einbettung in WordPress: Gibt es für einen Bereich eine eigene WordPress-Seite,
-  // deren Adresse hier eintragen. Leer lassen = Unterseiten innerhalb des Kompasses (…/#stimmung).
-  wordpressSeiten: { uebersicht: "", stimmung: "", industrie: "", finanzierung: "", preise: "", vergleich: "", krisen: "" },
-};
+// Fehler in konfig.js mit Zeilennummer festhalten, damit der Kompass einen verständlichen Hinweis zeigen kann
+window.addEventListener("error", e => { if (e.filename && /konfig\.js/.test(e.filename)) window.KONFIG_FEHLER = "Zeile " + e.lineno + ": " + e.message; });
+</script>
+<!-- Alle Texte, Ereignisse und Indikatoren stehen in konfig.js -->
+<script src="konfig.js"></script>
+<!-- Diagramm-Bibliothek Apache ECharts 5.5.1 (Apache-Lizenz 2.0) liegt im Repo, damit keine Daten an fremde Server gehen.
+     Nur falls die Datei fehlt, wird sie ersatzweise von cdnjs geladen. -->
+<script src="echarts.min.js"></script>
+<script>window.echarts || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.1/echarts.min.js"><\/script>');</script>
+<script>
 const FARBEN = ["#ec5017", "#2f7fb8", "#373f47", "#8e5bb5"];
-const KRISENFARBEN = ["#373f47", "#2f7fb8", "#ec5017", "#8e5bb5", "#2a9d6f"];
+const KRISENFARBEN = ["#373f47", "#2f7fb8", "#ec5017", "#8e5bb5", "#2a9d6f", "#b8860b"];
 </script>
 
 <script>
@@ -411,6 +332,9 @@ const diffEinheit = ind => ind.art === "niveau" ? "%" : ind.art === "rate" ? "Pp
 const diffDez = ind => ind.art === "niveau" ? 1 : ind.dez ?? (ind.art === "rate" ? 2 : 1);
 const dativ = e => e === "Punkte" ? "Punkten" : e;
 const diffText = (ind, v) => `${vz(v, diffDez(ind))} ${diffEinheit(ind)}`;
+const wertArt = i => ({ täglich: "Tageswerte", wöchentlich: "Wochenwerte", monatlich: "Monatswerte" }[i.frequenz]);
+const vorTagText = i => i.frequenz === "täglich" ? " (gleicher Kalendertag oder letzter Börsentag davor)" : i.frequenz === "wöchentlich" ? " (letzter Wochenwert an oder vor diesem Tag)" : "";
+const standText = (i, t) => i.frequenz === "wöchentlich" ? `Woche bis ${tagText(t)}` : datumText(t, i.monatlich);
 const diffErklaerung = ind => ind.art === "niveau" ? "Veränderung in Prozent" : ind.art === "rate" ? "Differenz in Prozentpunkten" : `Differenz in ${dativ(ind.einheit)}`;
 // Veränderung mit Pfeil; Farbe nur für die Richtung (grün = gestiegen, rot = gesunken)
 function aend(ind, v, zusatz = "") {
@@ -482,7 +406,9 @@ async function lade() {
         i.daten = leseCsv(await a.text());
         if (i.daten.length < 2) throw new Error("leer");
         const abst = i.daten.slice(1).map((p, k) => p[0] - i.daten[k][0]).sort((a, b) => a - b);
-        i.monatlich = abst[abst.length >> 1] > 20 * T;
+        const median = abst[abst.length >> 1];
+        i.monatlich = median > 20 * T;
+        i.frequenz = i.monatlich ? "monatlich" : median > 3.5 * T ? "wöchentlich" : "täglich";
         i.tagesreihe = !i.monatlich;
         i.letzterTag = i.daten.at(-1)[0];
         i.monate = monatsreihe(i);
@@ -667,7 +593,7 @@ function diagramm(el, inds, opt = {}) {
   function tooltip(ps) {
     if (!ps.length) return "";
     const t = ps[0].axisValue, alleMonatlich = inds.every(i => i.monatlich);
-    let h = `<div style="font-weight:700;margin-bottom:2px">${alleMonatlich ? (inds.length === 1 ? monatsLabel(i0, t) : monatText(t)) : tagText(t)}</div>`;
+    let h = `<div style="font-weight:700;margin-bottom:2px">${alleMonatlich ? (inds.length === 1 ? monatsLabel(i0, t) : monatText(t)) : inds.length === 1 ? standText(i0, i0.daten[Math.max(0, finde(i0.daten, t))][0]) : tagText(t)}</div>`;
     inds.forEach((i, k) => {
       const idx = finde(i.daten, t); if (idx < 0) return;
       const [ti, v] = i.daten[idx], vm = diff(i, v, wertVorMonaten(i, ti, 1)), vj = diff(i, v, wertVorMonaten(i, ti, 12));
@@ -799,19 +725,19 @@ function methodikIndikator(i) {
     <dt>Einheit</dt><dd>${esc(i.einheitLang || i.einheit)}</dd>
     <dt>Bereinigung</dt><dd>${esc(i.bereinigung || "")}</dd>
     <dt>Erscheint</dt><dd>${esc(i.erscheint || "")}</dd>
-    <dt>Zeitraum hier</dt><dd>${datumText(i.daten[0][0], i.monatlich)} bis ${datumText(z.t, i.monatlich)} (${i.daten.length.toLocaleString("de-DE")} ${tage ? "Tageswerte" : "Monatswerte"})</dd>
+    <dt>Zeitraum hier</dt><dd>${datumText(i.daten[0][0], i.monatlich)} bis ${standText(i, z.t)} (${i.daten.length.toLocaleString("de-DE")} ${wertArt(i)})</dd>
     <dt>Abruf</dt><dd>automatisch einmal täglich direkt bei der Quelle${abrufText() ? `, zuletzt am ${abrufText()}` : ""}</dd>
   </dl></section>
   <section id="m-kennzahlen"><h3>So berechnen wir die Kennzahlen</h3><dl>
-    <dt>Aktuell</dt><dd>zuletzt veröffentlichter Wert (${datumText(z.t, i.monatlich)})</dd>
-    <dt>ggü. Vormonat</dt><dd>${esc(diffErklaerung(i))} gegenüber dem Wert einen Kalendermonat zuvor${tage ? " (gleicher Kalendertag oder letzter Börsentag davor)" : ""}${i.art === "rate" ? ". Beispiel: 2,7 % nach 2,9 % ergibt −0,2 Pp." : ""}</dd>
+    <dt>Aktuell</dt><dd>zuletzt veröffentlichter Wert (${standText(i, z.t)})</dd>
+    <dt>ggü. Vormonat</dt><dd>${esc(diffErklaerung(i))} gegenüber dem Wert einen Kalendermonat zuvor${vorTagText(i)}${i.art === "rate" ? ". Beispiel: 2,7 % nach 2,9 % ergibt −0,2 Pp." : ""}</dd>
     <dt>ggü. Vorjahr</dt><dd>dasselbe gegenüber dem Wert zwölf Kalendermonate zuvor</dd>
-    <dt>Ø und Spanne</dt><dd>Durchschnitt, Tiefst- und Höchststand aller Monatswerte seit ${monatText(z.start)} (${z.nMonate} Monate)${tage ? "; bei Tageswerten sind das Monatsdurchschnitte, der laufende Monat zählt mit den bisher vorliegenden Tagen" : ""}</dd>
+    <dt>Ø und Spanne</dt><dd>Durchschnitt, Tiefst- und Höchststand aller Monatswerte seit ${monatText(z.start)} (${z.nMonate} Monate)${tage ? `; ${wertArt(i)} werden dafür zu Monatsdurchschnitten verdichtet, der laufende Monat zählt mit den bisher vorliegenden Werten` : ""}</dd>
     <dt>Einordnung</dt><dd>Anteil der früheren Monate seit ${monatText(z.start)}, deren Monatswert unter dem aktuellen Monatswert lag</dd>
   </dl></section>
   <section id="m-darstellung"><h3>Darstellungen in der Grafik</h3><dl>
     <dt>Originalwerte</dt><dd>Werte so, wie die Quelle sie veröffentlicht.</dd>
-    <dt>Veränderung ggü. Vorjahr</dt><dd>${esc(vjText)}${tage ? " (gleicher Kalendertag oder letzter Börsentag davor)" : ""}.</dd>
+    <dt>Veränderung ggü. Vorjahr</dt><dd>${esc(vjText)}${vorTagText(i)}.</dd>
     <dt>Seit Zeitraumbeginn</dt><dd>${esc(seitText)} Der Startwert ändert sich, wenn Sie den Zeitraum verschieben.</dd>
     <dt>Ø-Linie</dt><dd>Durchschnitt aller Monatswerte seit ${monatText(z.start)}.</dd>
     <dt>Sparkline (Übersicht)</dt><dd>die letzten 24 Monatswerte; gestrichelt der Durchschnitt dieser 24 Monate oder, wenn die Werte die Null kreuzen, die Nulllinie.</dd>
@@ -825,7 +751,7 @@ function methodikIndikator(i) {
 function methodikVergleich(st) {
   const zr = st && st.zRef;
   return `
-  <section><h3>Grundlage</h3><p>Verglichen werden Monatswerte. Reihen mit Tageswerten (etwa die Rendite der Bundesanleihen) werden dafür zu Monatsdurchschnitten verdichtet; für den laufenden Monat ist das der Durchschnitt der bisher vorliegenden Tage. So vergleichen wir immer Gleiches mit Gleichem.</p>
+  <section><h3>Grundlage</h3><p>Verglichen werden Monatswerte. Reihen mit Tages- oder Wochenwerten (etwa die Rendite der Bundesanleihen oder der Wöchentliche Aktivitätsindex) werden dafür zu Monatsdurchschnitten verdichtet; für den laufenden Monat ist das der Durchschnitt der bisher vorliegenden Werte. So vergleichen wir immer Gleiches mit Gleichem.</p>
   <p>Zwei y-Achsen verwenden wir bewusst nicht: Je nachdem, wie man die beiden Skalen wählt, lassen sich damit beliebige scheinbare Zusammenhänge erzeugen. Stattdessen bieten wir Darstellungen an, die unterschiedliche Reihen auf eine gemeinsame Skala bringen.</p></section>
   <section id="m-modi"><h3>Darstellungen</h3><dl>
     <dt>Originalwerte</dt><dd>nur möglich, wenn alle Reihen dieselbe Einheit haben</dd>
@@ -872,7 +798,7 @@ function reiheHtml(i) {
       <div class="ind-name">${esc(i.name)}</div>
       <div class="ind-wert"><b>${zahl(k.v, i.dez ?? 1)}</b><span>${esc(i.einheit)}</span></div>
       <div class="aenderungen">${aend(i, k.vm, "Vormonat")}${aend(i, k.vj, "Vorjahr")}</div>
-      <div class="ind-meta">Stand ${datumText(k.t, i.monatlich)}</div>
+      <div class="ind-meta">Stand ${standText(i, k.t)}</div>
     </div>
     ${sparkline(i)}
   </div>`;
@@ -944,7 +870,7 @@ function indikatorHtml(i, k) {
     <h2>${esc(i.name)}</h2>
     <p class="info">${esc(i.untertitel || "")}</p>
     <div class="kacheln">
-      ${kz("Aktuell", `${zahl(z.v, d)} ${esc(i.einheit)}`, `Stand ${datumText(z.t, i.monatlich)}`)}
+      ${kz("Aktuell", `${zahl(z.v, d)} ${esc(i.einheit)}`, `Stand ${standText(i, z.t)}`)}
       ${kz("ggü. Vormonat", aend(i, z.vm), esc(diffErklaerung(i)))}
       ${kz("ggü. Vorjahr", aend(i, z.vj), esc(diffErklaerung(i)))}
       ${kz(`Ø seit ${monatText(z.start)}`, `${zahl(z.mittel, d)} ${esc(i.einheit)}`, i.tagesreihe ? "Durchschnitt der Monatsdurchschnitte" : "Durchschnitt aller Monatswerte")}
@@ -1067,7 +993,7 @@ function reihenvergleich() {
     const erkl = { orig: "", vj: "Veränderung gegenüber dem Vorjahresmonat. ", seit: "Differenz bzw. Index zum ersten Monat im gewählten Zeitraum. ",
       z: `Standardisiert: 0 = Durchschnitt, ±1 = eine Standardabweichung (Basis: ${monatText(st.zRef.von)} bis ${monatText(st.zRef.bis)}). ` }[modus];
     const fehlt = ["orig", "seit", "vj"].filter(m => !moeglich(m, inds));
-    $("vFuss").innerHTML = `${esc(erkl)}${fehlt.length ? "Unterschiedliche Einheiten: nur vergleichbare Darstellungen wählbar. " : ""}Monatswerte${inds.some(i => i.tagesreihe) ? ", Tagesreihen als Monatsdurchschnitt" : ""}. <b>Quellen:</b> ${esc(q)}`;
+    $("vFuss").innerHTML = `${esc(erkl)}${fehlt.length ? "Unterschiedliche Einheiten: nur vergleichbare Darstellungen wählbar. " : ""}Monatswerte${inds.some(i => i.tagesreihe) ? ", Tages- und Wochenreihen als Monatsdurchschnitt" : ""}. <b>Quellen:</b> ${esc(q)}`;
   };
   const liste = () => {
     $("vListe").innerHTML = verf.map(i => { const k = AUSWAHL.indexOf(i.id), aus = k < 0 && AUSWAHL.length >= 4, z = kennzahlen(i);
@@ -1101,7 +1027,7 @@ function reihenvergleich() {
   $("vInfo").addEventListener("click", () => info());
   $("vInfoModus").addEventListener("click", () => info("m-modi"));
   $("vPng").addEventListener("click", () => speichere("Vergleich.png", st.bild()));
-  $("vCsv").addEventListener("click", () => speichere("Vergleich.csv", csvAus(gewaehlt(), "Monatswerte, Tagesreihen als Monatsdurchschnitt"), "text/csv;charset=utf-8"));
+  $("vCsv").addEventListener("click", () => speichere("Vergleich.csv", csvAus(gewaehlt(), "Monatswerte, Tages- und Wochenreihen als Monatsdurchschnitt"), "text/csv;charset=utf-8"));
   zeichne();
 }
 
@@ -1119,30 +1045,30 @@ function krisenvergleich() {
       </div>
       <aside class="v-auswahl"><div class="va-kopf">Ereignisse<span>Monat 0 = Monat des Ereignisses</span></div><ul id="kListe"></ul></aside>
     </div></section>`;
-  const aktiv = new Set(KONFIG.ereignisse.map(e => e.name));
+  const aktiv = new Set(KONFIG.ereignisse.map((e, k) => k));
   const el = $("kGrafik"), ch = echarts.init(el);
   let schmal = el.clientWidth < 560;
   const ro = new ResizeObserver(() => { ch.resize(); const s = el.clientWidth < 560; if (s !== schmal) { schmal = s; zeichne(); } }); ro.observe(el);
   AKTIVE.push({ weg() { ro.disconnect(); ch.dispose(); } });
   const zeichne = () => {
     const i = verf.find(x => x.id === $("kInd").value), nach = +$("kFenster").value, m = i.monate;
-    const index = i.art === "niveau", e0 = diffEinheit(i), d = index ? 1 : diffDez(i), serien = [], fehlen = [];
+    const index = i.art === "niveau", e0 = diffEinheit(i), d = index ? 1 : diffDez(i), serien = [], fehlen = new Map();
     const fmt = v => index ? zahl(v, 1) : vz(v, d);
     KONFIG.ereignisse.forEach((e, k) => {
       const t0 = Date.parse(e.datum), d0 = new Date(t0), monat0 = Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth(), 1);
       const k0 = m.findIndex(p => p[0] === monat0);
-      if (k0 < 1) { fehlen.push(e.name); return; }
-      if (!aktiv.has(e.name)) return;
+      if (k0 < 1) { fehlen.set(k, monat0 > m.at(-1)[0] ? "noch keine Daten ab dem Ereignismonat" : "Daten reichen nicht so weit zurück"); return; }
+      if (!aktiv.has(k)) return;
       const basis = m[k0 - 1][1], pts = [], c = KRISENFARBEN[k % KRISENFARBEN.length];
       for (let n = -12; n <= nach; n++) { const p = m[k0 + n]; if (p) pts.push([n, index ? p[1] / basis * 100 : p[1] - basis, p[0], p[1]]); }
       serien.push({ name: e.name, type: "line", data: pts, showSymbol: false, lineStyle: { width: 2.5, color: c }, itemStyle: { color: c }, emphasis: { focus: "none", scale: false, lineStyle: { width: 2.5 } }, symbol: "circle", symbolSize: 8, labelLayout: { moveOverlap: "shiftY" },
         endLabel: { show: true, distance: 8, formatter: p => schmal ? `{v|${fmt(p.value[1])}}` : `{n|${e.name}} {v|${fmt(p.value[1])}}`,
           rich: { n: { color: c, fontWeight: 600, fontSize: 12.5, fontFamily: SCHRIFT }, v: { color: schmal ? c : "#000", fontWeight: 700, fontSize: 12.5, fontFamily: SCHRIFT } } } });
     });
-    $("kListe").innerHTML = KONFIG.ereignisse.map((e, k) => { const weg = fehlen.includes(e.name);
-      return `<li><label class="${weg ? "aus" : ""}" style="--c:${KRISENFARBEN[k % KRISENFARBEN.length]}"><input type="checkbox" data-e="${esc(e.name)}" ${aktiv.has(e.name) && !weg ? "checked" : ""} ${weg ? "disabled" : ""}><span class="kasten"></span>
-        <span class="n">${esc(e.name)}<small>${weg ? "Daten reichen nicht zurück" : `${tagText(Date.parse(e.datum))} · ${esc(e.anlass)}`}</small></span></label></li>`; }).join("");
-    $("kHinweis").textContent = fehlen.length ? `Für ${fehlen.join(", ")} reichen die Daten dieses Indikators nicht zurück.` : "";
+    $("kListe").innerHTML = KONFIG.ereignisse.map((e, k) => { const weg = fehlen.has(k);
+      return `<li><label class="${weg ? "aus" : ""}" style="--c:${KRISENFARBEN[k % KRISENFARBEN.length]}"><input type="checkbox" data-e="${k}" ${aktiv.has(k) && !weg ? "checked" : ""} ${weg ? "disabled" : ""}><span class="kasten"></span>
+        <span class="n">${esc(e.name)}<small>${tagText(Date.parse(e.datum))} · ${weg ? esc(fehlen.get(k)) : esc(e.anlass)}</small></span></label></li>`; }).join("");
+    $("kHinweis").textContent = fehlen.size ? [...fehlen].map(([k, grund]) => `${KONFIG.ereignisse[k].name}: ${grund}`).join(" · ") : "";
     $("kFuss").innerHTML = (index ? "Index: Monat vor dem Ereignis (Monat −1) = 100. " : `Differenz zum Monat vor dem Ereignis (Monat −1) in ${esc(dativ(e0))}. `) + (i.tagesreihe ? "Monatsdurchschnitte. " : "") + `<b>Quelle:</b> ${esc(i.quelle)}`;
     ch.setOption({
       animation: false, textStyle: { fontFamily: SCHRIFT }, grid: { left: 2, containLabel: true, right: schmal ? 54 : 172, top: schmal ? 50 : 30, bottom: 40 },
@@ -1156,12 +1082,12 @@ function krisenvergleich() {
         axisLabel: { color: "#5f666d", formatter: v => zahl(v, Math.round(v) !== v ? 1 : 0) + (!index && e0 === "Pp" ? " Pp" : "") }, splitLine: { lineStyle: { color: "#e2e4e7", type: [4, 3] } } },
       series: serien.length ? [...serien, { type: "line", data: [], markLine: { symbol: "none", silent: true, data: [
         { xAxis: 0, lineStyle: { color: "#000", type: "solid" }, label: { formatter: "Ereignis", position: "insideEndTop", color: "#000", fontFamily: SCHRIFT, fontWeight: 600 } },
-        { xAxis: -1, lineStyle: { color: "#9aa3ab", type: "dashed" }, label: { formatter: "Basis", color: "#5f666d", fontFamily: SCHRIFT, position: "insideStartTop", fontSize: 11 } },
+        { xAxis: -1, lineStyle: { color: "#9aa3ab", type: "dashed" }, label: { formatter: index ? "Vormonat = 100" : "Vormonat = 0", color: "#5f666d", fontFamily: SCHRIFT, position: "insideStartTop", fontSize: 11 } },
         { yAxis: index ? 100 : 0, lineStyle: { color: "#9aa3ab", type: "dashed" }, label: { show: false } }] } }] : [],
     }, { notMerge: true });
   };
   $("kInd").addEventListener("change", zeichne); $("kFenster").addEventListener("change", zeichne);
-  $("kListe").addEventListener("change", e => { const n = e.target.dataset.e; if (!n) return; e.target.checked ? aktiv.add(n) : aktiv.delete(n); zeichne(); });
+  $("kListe").addEventListener("change", e => { if (e.target.dataset.e == null) return; const n = +e.target.dataset.e; e.target.checked ? aktiv.add(n) : aktiv.delete(n); zeichne(); });
   const info = () => zeigeMethodik("Krisen vergleichen", "Methodik", methodikKrisen());
   $("kInfo").addEventListener("click", info); $("kInfo2").addEventListener("click", info);
   $("kPng").addEventListener("click", () => speichere("Krisenvergleich.png", ch.getDataURL({ pixelRatio: 2, backgroundColor: "#fff" })));
@@ -1186,6 +1112,12 @@ function route() {
 (async () => {
   if (eingebettet) document.documentElement.classList.add("eingebettet");
   bindeMethodikFenster();
+  if (!window.KONFIG) {
+    $("app").innerHTML = `<div class="fehler" style="display:block;margin:40px 0"><b>Die Einstellungsdatei konfig.js konnte nicht gelesen werden.</b><br>${window.KONFIG_FEHLER
+      ? "Fehler in " + esc(window.KONFIG_FEHLER) + ". Meist fehlt dort oder in der Zeile davor ein Komma oder ein Anführungszeichen."
+      : "Die Datei fehlt im Repository oder liegt nicht im selben Ordner wie index.html."}</div>`;
+    return;
+  }
   if (!window.echarts) { $("app").innerHTML = '<p style="padding:40px 0">Die Diagramm-Bibliothek konnte nicht geladen werden.</p>'; return; }
   try { await Promise.all([document.fonts.load('400 16px "Open Sans"'), document.fonts.load('700 16px "Open Sans"')]); } catch (e) {}
   await lade();
