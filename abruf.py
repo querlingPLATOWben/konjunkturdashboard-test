@@ -1,12 +1,17 @@
 """
 Konjunkturdashboard – automatischer Datenabruf (Startpaket)
 
-Ruft drei Zeitreihen ab, speichert sie als CSV-Dateien im Ordner "daten"
+Ruft die Zeitreihen ab, speichert sie als CSV-Dateien im Ordner "daten"
 und erstellt eine Übersichtstabelle für Datawrapper.
 
     1. Rendite 10-jähriger Bundesanleihen  (Bundesbank-Schnittstelle, täglich)
     2. Inflation Deutschland (HVPI)        (Bundesbank-Schnittstelle, monatlich)
     3. ifo Geschäftserwartungen            (Excel-Datei vom ifo Institut, monatlich)
+    4. Wöchentlicher Aktivitätsindex (WAI) (Bundesbank-Schnittstelle, wöchentlich)
+    5. Kredite an Unternehmen              (Bundesbank-Schnittstelle, monatlich)
+
+Neue Bundesbank-Reihe: unten in REIHEN einen Eintrag kopieren und anpassen,
+danach die Reihe in konfig.js eintragen, damit der Kompass sie anzeigt.
 
 Start im Terminal:   python abruf.py
 """
@@ -31,9 +36,15 @@ TIMEOUT = 60  # Sekunden
 BUNDESBANK_API = "https://api.statistiken.bundesbank.de/rest/data"
 IFO_SEITE = "https://www.ifo.de/en/umfragen/time-series"
 
-# Jede Reihe ist ein Eintrag. Neue Reihen kommen später einfach hier dazu.
-# Den Schlüssel ("key") einer Bundesbank-Reihe findest du in der
-# Zeitreihen-Datenbank der Bundesbank bei der jeweiligen Reihe.
+# Jede Reihe ist ein Eintrag. Neue Reihen kommen einfach hier dazu.
+# Den Schlüssel einer Bundesbank-Reihe findest du in der Zeitreihen-Datenbank
+# der Bundesbank. Er besteht aus zwei Teilen: Aus "BBDE1.W.DE.Y.WAI..." wird
+#   "flow": "BBDE1"   (alles vor dem ersten Punkt)
+#   "key":  "W.DE.Y.WAI..."   (alles danach)
+# "name" ist der Dateiname im Ordner daten (ohne .csv) – genau so muss er
+# auch in konfig.js bei "datei" stehen.
+# Optional: "umrechnung": "vorjahr" rechnet einen Index in die Veränderung
+# gegenüber dem Vorjahr in Prozent um.
 REIHEN = [
     {
         "name": "bund_10j",
@@ -54,6 +65,27 @@ REIHEN = [
         "flow": "BBDP1",
         "key": "M.DE.N.HVPI.C.A00000.VGJ.LV",
         "start": "2016-01",
+    },
+    {
+        "name": "wai",
+        "titel": "Wöchentlicher Aktivitätsindex",
+        "einheit": "Index, langfristiger Durchschnitt = 0",
+        "quelle": "Deutsche Bundesbank",
+        "typ": "bundesbank",
+        "flow": "BBDE1",
+        "key": "W.DE.Y.WAI.A2N400000.A.N.R00.A",
+        "start": "2016-01-01",
+    },
+    {
+        "name": "kredite_unternehmen",
+        "titel": "Kredite an Unternehmen",
+        "einheit": "% ggü. Vorjahr",
+        "quelle": "Deutsche Bundesbank",
+        "typ": "bundesbank",
+        "flow": "BBBS2",
+        "key": "M.DB.Y.A.AT2B.A.J.U6.2240.Z01.Z",   # Index; wird unten in die Vorjahresrate umgerechnet
+        "start": "2015-01",                          # ein Jahr früher, damit die Rate ab 2016 vorliegt
+        "umrechnung": "vorjahr",
     },
     {
         "name": "ifo_erwartungen",
@@ -93,9 +125,32 @@ def hole_bundesbank(reihe):
 
     df = tabelle[[spalten["TIME_PERIOD"], spalten["OBS_VALUE"]]].copy()
     df.columns = ["datum", "wert"]
-    df["datum"] = pd.to_datetime(df["datum"].astype(str), errors="coerce")
+    df["datum"] = df["datum"].astype(str).map(zeitpunkt)
     df["wert"] = pd.to_numeric(df["wert"].astype(str).str.replace(",", "."), errors="coerce")
-    return df.dropna()
+    df = df.dropna()
+    if df.empty:
+        raise ValueError(f"Keine lesbaren Werte. Erste Zeilen der Antwort:\n{antwort.text[:500]}")
+    if reihe.get("umrechnung") == "vorjahr":
+        df = vorjahresrate(df)
+    return df
+
+
+def zeitpunkt(text):
+    """Liest Zeitangaben wie '2026-12-30', '2026-12' oder Kalenderwochen wie '2026-W52'."""
+    text = text.strip()
+    m = re.match(r"^(\d{4})-W(\d{1,2})$", text)
+    if m:  # Wochenwert: Datum des Sonntags, mit dem die Kalenderwoche endet
+        return pd.Timestamp(dt.date.fromisocalendar(int(m.group(1)), int(m.group(2)), 7))
+    return pd.to_datetime(text, errors="coerce")
+
+
+def vorjahresrate(df):
+    """Veränderung gegenüber dem gleichen Monat des Vorjahres in Prozent."""
+    df = df.sort_values("datum")
+    vorjahr = df.assign(datum=df["datum"] + pd.DateOffset(years=1)).rename(columns={"wert": "vorjahr"})
+    df = df.merge(vorjahr, on="datum")
+    df["wert"] = (df["wert"] / df["vorjahr"] - 1) * 100
+    return df[["datum", "wert"]]
 
 
 # ---------------------------------------------------------------------------
